@@ -1,0 +1,77 @@
+{
+  "id": "swift-rotated-search",
+  "title": "Binary search: rotated sorted array in Swift",
+  "category": "Swift interview patterns",
+  "track": "leetcode",
+  "language": "swift",
+  "summary": "Find a target in a rotated array of distinct sorted values by identifying the sorted half at each midpoint.",
+  "code": [
+    "func searchRotated(_ values: [Int], target: Int) -> Int {",
+    "    var left = 0",
+    "    var right = values.count - 1",
+    "    while left <= right {",
+    "        let mid = (left + right) / 2",
+    "        if values[mid] == target { return mid }",
+    "        if values[left] <= values[mid] {",
+    "            if values[left] <= target && target < values[mid] {",
+    "                right = mid - 1",
+    "            } else {",
+    "                left = mid + 1",
+    "            }",
+    "        } else if values[mid] < target && target <= values[right] {",
+    "            left = mid + 1",
+    "        } else {",
+    "            right = mid - 1",
+    "        }",
+    "    }",
+    "    return -1",
+    "}"
+  ],
+  "family": "binary-search",
+  "triggers": [
+    "search a sorted array that was rotated at an unknown pivot",
+    "one half of the remaining window is still sorted"
+  ],
+  "prompts": [
+    "A circular buffer stores timestamps in order, then wraps. Find the index of a given timestamp.",
+    "A sorted version list was rotated. Locate a requested version."
+  ],
+  "invariant": "If the target is present, it stays inside left...right; one side of mid is sorted.",
+  "mantra": "Find the sorted half; keep the target only if it lies inside that half.",
+  "pitfalls": [
+    "values.count - 1 is -1 for an empty array, so the loop must not run; left <= right is false when right is -1 and left is 0.",
+    "Duplicates break the sorted-half test."
+  ],
+  "anchors": [
+    {
+      "name": "Search in Rotated Sorted Array",
+      "trick": "Identify the sorted half, then decide whether the target lies inside it."
+    }
+  ],
+  "keyLineIndices": [
+    3,
+    6,
+    7,
+    12
+  ],
+  "complexity": {
+    "time": "O(log n)",
+    "space": "O(1)"
+  },
+  "test": [
+    "precondition(searchRotated([4, 5, 6, 7, 0, 1, 2], target: 0) == 4)",
+    "precondition(searchRotated([4, 5, 6, 7, 0, 1, 2], target: 3) == -1)",
+    "precondition(searchRotated([1], target: 1) == 0)",
+    "precondition(searchRotated([3, 1], target: 1) == 1)",
+    "precondition(searchRotated([], target: 1) == -1)",
+    "let base = [0, 1, 2, 4, 5, 6, 7]",
+    "for pivot in 0..<base.count {",
+    "    let rotated = Array(base[pivot...] + base[..<pivot])",
+    "    for target in -1...8 {",
+    "        let expected = rotated.firstIndex(of: target) ?? -1",
+    "        precondition(searchRotated(rotated, target: target) == expected)",
+    "    }",
+    "}"
+  ],
+  "order": 138
+}

@@ -1,0 +1,99 @@
+{
+  "id": "py-lca",
+  "title": "Binary tree: lowest common ancestor",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Lowest node that has both targets in its subtree, or that is one of the targets. Recurse left and right; if both sides return a node, the current node is the split. The TreeNode class is shown, not typed. O(n).",
+  "code": [
+    "class TreeNode:",
+    "    def __init__(self, value, left=None, right=None):",
+    "        self.value = value",
+    "        self.left = left",
+    "        self.right = right",
+    "",
+    "# Return a target when this subtree holds one; the split of two hits is the ancestor.",
+    "def lowest_common(root, first, second):",
+    "    if root is None or root is first or root is second:",
+    "        return root",
+    "    left = lowest_common(root.left, first, second)",
+    "    right = lowest_common(root.right, first, second)",
+    "    if left and right:",
+    "        return root",
+    "    return left or right"
+  ],
+  "family": "tree-dfs",
+  "triggers": [
+    "lowest or nearest common ancestor of two nodes in a tree",
+    "a post-order walk that returns a found target up to the split"
+  ],
+  "prompts": [
+    "An org chart is a binary tree. Find the lowest manager who supervises two given employees, possibly including one of those employees.",
+    "A file tree stores folders as nodes. Find the deepest folder that contains two given files."
+  ],
+  "invariant": "lowest_common returns a target if that subtree contains exactly one of the targets, the split node if it contains both, and None otherwise.",
+  "mantra": "Return a hit immediately; two hits from below make this node the ancestor.",
+  "pitfalls": [
+    "Identity, not value, decides a hit when values can repeat; this lesson compares nodes with `is`.",
+    "If one target is an ancestor of the other, returning early on the ancestor is correct.",
+    "A BST can walk from the root using values; a general binary tree cannot."
+  ],
+  "anchors": [
+    {
+      "name": "Lowest Common Ancestor of a Binary Tree",
+      "trick": "Exactly this post-order split."
+    },
+    {
+      "name": "Lowest Common Ancestor of a Binary Search Tree",
+      "trick": "Walk down while both values lie on the same side."
+    }
+  ],
+  "keyLineIndices": [
+    8,
+    10,
+    12,
+    14
+  ],
+  "scaffoldLineIndices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "space": "O(h), h = tree height"
+  },
+  "mutations": [
+    {
+      "line": 8,
+      "replacement": "    if root is None:",
+      "explanation": "A target that is an ancestor of the other is never returned, so the search walks past the answer."
+    },
+    {
+      "line": 14,
+      "replacement": "    return left and right",
+      "explanation": "A single hit from one side becomes None, so the ancestor is lost on the way up."
+    }
+  ],
+  "test": [
+    "n7 = TreeNode(7)",
+    "n4 = TreeNode(4)",
+    "n6 = TreeNode(6)",
+    "n2 = TreeNode(2, n7, n4)",
+    "n0 = TreeNode(0)",
+    "n8 = TreeNode(8)",
+    "n5 = TreeNode(5, n6, n2)",
+    "n1 = TreeNode(1, n0, n8)",
+    "root = TreeNode(3, n5, n1)",
+    "assert lowest_common(root, n5, n1) is root",
+    "assert lowest_common(root, n5, n4) is n5",
+    "assert lowest_common(root, n7, n4) is n2",
+    "assert lowest_common(root, n6, n8) is root",
+    "assert lowest_common(root, n0, n8) is n1",
+    "assert lowest_common(None, n5, n1) is None"
+  ],
+  "order": 45
+}

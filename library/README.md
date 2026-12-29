@@ -135,9 +135,9 @@ Each lesson is stored as `library/lessons/<track>/<id>.json`:
 
 ## Swift lessons
 
-The catalog includes 37 original Swift examples authored for TypingPall: 24 in
+The catalog includes 40 original Swift examples authored for TypingPall: 24 in
 **Swift fundamentals**, 6 in **Swift concurrency**, 1 in **Advanced concurrency**, and
-6 in **Swift interview patterns** under the LeetCode track. These examples were generated
+9 in **Swift interview patterns** under the LeetCode track. These examples were generated
 with Codex for this catalog and validated locally. Language semantics follow
 [The Swift Programming Language](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/),
 including its chapters on

@@ -1,0 +1,82 @@
+{
+  "id": "py-kadane",
+  "title": "Kadane: best contiguous sum",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Largest sum of a nonempty contiguous subarray. At each value, either start a new run or extend the previous run; keep the best run seen. O(n) time, O(1) space.",
+  "code": [
+    "# Empty input has no contiguous subarray.",
+    "def max_subarray(values):",
+    "    if not values:",
+    "        return None",
+    "    best = current = values[0]",
+    "    for value in values[1:]:",
+    "        current = max(value, current + value)",
+    "        best = max(best, current)",
+    "    return best"
+  ],
+  "family": "kadane",
+  "triggers": [
+    "maximum or minimum sum of a contiguous subarray",
+    "best running stretch that may restart after a negative prefix"
+  ],
+  "prompts": [
+    "A trader records daily profit and loss. Find the contiguous stretch of days with the highest total.",
+    "A sensor logs signed drift each minute. Report the contiguous window whose readings add to the largest total."
+  ],
+  "invariant": "After each value, current is the best sum of a subarray that ends at that value, and best is the best sum of any subarray seen so far.",
+  "mantra": "Extend the run, or start over at this value; keep the best.",
+  "pitfalls": [
+    "Initialize from values[0], not 0: an all-negative array still has a best nonempty subarray.",
+    "current + value can be worse than value alone when current is negative.",
+    "This finds a sum, not the longest subarray; length needs a different scan."
+  ],
+  "anchors": [
+    {
+      "name": "Maximum Subarray",
+      "trick": "Exactly this."
+    },
+    {
+      "name": "Maximum Sum Circular Subarray",
+      "trick": "Best of Kadane and total minus the minimum subarray, unless every value is negative."
+    },
+    {
+      "name": "Maximum Product Subarray",
+      "trick": "Track both the max and min product ending here, because a negative flips them."
+    }
+  ],
+  "keyLineIndices": [
+    4,
+    6,
+    7
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "space": "O(1)"
+  },
+  "mutations": [
+    {
+      "line": 4,
+      "replacement": "    best = current = 0",
+      "explanation": "Starting from 0 reports 0 for an all-negative array instead of the least-negative value."
+    },
+    {
+      "line": 6,
+      "replacement": "        current = current + value",
+      "explanation": "Never restarts, so a negative prefix keeps dragging the run down."
+    }
+  ],
+  "test": [
+    "assert max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6",
+    "assert max_subarray([1]) == 1",
+    "assert max_subarray([-3, -1, -2]) == -1",
+    "assert max_subarray([]) is None",
+    "assert max_subarray([5, -1, 5]) == 9",
+    "from itertools import combinations",
+    "values = [3, -4, 2, 2, -1]",
+    "best = max(sum(values[i:j]) for i, j in combinations(range(len(values) + 1), 2))",
+    "assert max_subarray(values) == best"
+  ],
+  "order": 39
+}

@@ -29,7 +29,7 @@ Reading an algorithm is one step. Writing it again helps you notice the details.
 
 On Mac, press **⇧⌘D** to open *Which pattern?* and identify a pattern from a short scenario before you write it.
 
-- **164 built-in lessons in three tracks** (LeetCode, Low-level design, Languages & syntax) across Python, Swift, C++, Rust, Go, Ruby, and Shell, with search and topic filters.
+- **195 built-in lessons in four tracks** (LeetCode, Low-level design, Languages & syntax, TacticGym) across Python, Swift, C++, Rust, Go, Ruby, Shell, and Lean 4, with search and topic filters.
 - **Recall notes** cover cues, invariants, pitfalls, and related problems for selected lessons. Library search matches the cues.
 - **Practice from memory.** Key lines hides selected lines, and Recall hides the body of the pattern. Both check your answer on Return, reveal one token at a time on request, and grade the attempt without a time limit.
 - **Your own practice library** stores imported and pasted patterns locally.
@@ -72,11 +72,11 @@ In Xcode, use **Product → Test** with the TypingPallPad scheme to run the shar
 
 | Track | Collection | Examples |
 | --- | --- | --- |
-| LeetCode | Python interview patterns | Merge sort, quicksort, heap sort, sliding windows, two pointers, binary search, graph traversal, backtracking, greedy packing, merging sorted streams, union-find and dynamic programming |
-| LeetCode | Python data structures | Fixed-size arrays, linked lists, queues, deques, hash maps, search trees (BST, AVL and red-black), N-ary trees, tries, priority queues, graph adjacency lists and matrices |
-| LeetCode | Swift interview patterns | Lower-bound binary search, Unicode sliding window, interval merging, BFS, bracket matching, coin-change dynamic programming |
+| LeetCode | Python interview patterns | Merge sort, quicksort, heap sort, sliding windows, two pointers, binary search, Dijkstra, Kadane, rotated search, graph traversal, bipartite coloring, word ladders, backtracking, greedy packing, merging sorted streams, union-find, meeting-room sweep, two-heap median, and dynamic programming including LCS and LIS |
+| LeetCode | Python data structures | Fixed-size arrays, linked lists, queues, deques, hash maps, min-stack, search trees (BST, AVL and red-black), N-ary trees, tries, priority queues, graph adjacency lists and matrices |
+| LeetCode | Swift interview patterns | Lower-bound binary search, rotated search, Unicode sliding window, interval merging, BFS, bracket matching, Kadane, min-stack, coin-change dynamic programming |
 | Low-level design | Creational, structural and behavioral patterns | Factory, builder, singleton, adapter, decorator, composite, strategy, state, observer, command, chain of responsibility |
-| Low-level design | Design building blocks | LRU cache, token-bucket rate limiter |
+| Low-level design | Design building blocks | LRU cache, token-bucket rate limiter, load balancer, Amazon Locker, circuit breaker, consistent hashing, URL shortener, pub/sub, autocomplete, TTL cache, news feed, unique ids, leaderboard, delayed tasks, Bloom filter |
 | Low-level design | Reliable components | Idempotent reservations, fencing tokens for lease holders, retries with a shared deadline |
 | Languages & syntax | Terminal commands | File search, text pipelines, process inspection, git workflows, archiving |
 | Languages & syntax | Python fundamentals | Comprehensions, collections, generators, dataclasses, context managers, decorators, itertools, protocols |
@@ -88,6 +88,7 @@ In Xcode, use **Product → Test** with the TypingPallPad scheme to run the shar
 | Languages & syntax | Swift concurrency | Async/await, async let, task groups, actors, cooperative cancellation, AsyncStream |
 | Languages & syntax | Concurrency across four languages | Thread pools, async tasks, mutexes, condition variables, channels |
 | Languages & syntax | Advanced concurrency | Lock ordering, bounded queues and shutdown, async request coalescing, cancellable channel fan-in, actor reentrancy, acquire/release memory ordering |
+| TacticGym | Lean 4 tactics | Case splits, induction, `have` chains, `rcases`, `simp`, and `omega` |
 
 For senior practice, try **Advanced concurrency** and **Reliable components**. The Python and C++ exercises cover bounded submission, resource leases, deadlines, and safe updates to shared state. Use the recall prompts to explain which rule keeps the code correct under contention, cancellation, or retries, then type the key lines.
 

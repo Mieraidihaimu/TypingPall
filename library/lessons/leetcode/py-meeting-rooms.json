@@ -1,0 +1,87 @@
+{
+  "id": "py-meeting-rooms",
+  "title": "Sweep line: minimum meeting rooms",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Fewest rooms needed so no two overlapping meetings share a room. Sort starts and ends separately; a start before the next free end opens a room, otherwise a meeting has finished. O(n log n).",
+  "code": [
+    "# A start before the next unused end needs a new room; otherwise a room frees.",
+    "def min_rooms(intervals):",
+    "    if not intervals:",
+    "        return 0",
+    "    starts = sorted(start for start, _ in intervals)",
+    "    ends = sorted(end for _, end in intervals)",
+    "    rooms = best = 0",
+    "    start_i = end_i = 0",
+    "    while start_i < len(starts):",
+    "        if starts[start_i] < ends[end_i]:",
+    "            rooms += 1",
+    "            best = max(best, rooms)",
+    "            start_i += 1",
+    "        else:",
+    "            rooms -= 1",
+    "            end_i += 1",
+    "    return best"
+  ],
+  "family": "sweep-line",
+  "triggers": [
+    "minimum rooms, platforms or servers for overlapping intervals",
+    "maximum number of events alive at the same time"
+  ],
+  "prompts": [
+    "A clinic books visits as [start, end) intervals. How many exam rooms are needed so no two visits overlap in one room?",
+    "Trains arrive and leave a station. Find the smallest number of platforms that avoids a train waiting for a free track."
+  ],
+  "invariant": "rooms is the number of meetings that have started and not yet ended at the current sweep point; best is the maximum of that count.",
+  "mantra": "Sort starts and ends; a start before the next end opens a room.",
+  "pitfalls": [
+    "Use < when a meeting that ends at time t frees the room for a meeting that starts at t.",
+    "Sorting the original pairs by start is not enough; ends must be swept independently.",
+    "Empty input needs 0 rooms; the loop would otherwise index ends[0]."
+  ],
+  "anchors": [
+    {
+      "name": "Meeting Rooms II",
+      "trick": "Exactly this two-pointer sweep."
+    },
+    {
+      "name": "Meeting Rooms",
+      "trick": "Only ask whether any overlap exists: sort by start and compare neighbors."
+    },
+    {
+      "name": "Car Pooling",
+      "trick": "Passenger deltas at pickup and drop-off; sweep the timeline."
+    }
+  ],
+  "keyLineIndices": [
+    9,
+    10,
+    14
+  ],
+  "complexity": {
+    "time": "O(n log n)",
+    "space": "O(n)"
+  },
+  "mutations": [
+    {
+      "line": 9,
+      "replacement": "        if starts[start_i] <= ends[end_i]:",
+      "explanation": "A meeting that starts exactly when another ends is treated as overlapping, so back-to-back meetings take two rooms."
+    },
+    {
+      "line": 2,
+      "replacement": "    if intervals:",
+      "explanation": "Returns 0 for every nonempty schedule, so overlapping meetings never open a room."
+    }
+  ],
+  "test": [
+    "assert min_rooms([[0, 30], [5, 10], [15, 20]]) == 2",
+    "assert min_rooms([[7, 10], [2, 4]]) == 1",
+    "assert min_rooms([]) == 0",
+    "assert min_rooms([[1, 5], [5, 9]]) == 1",
+    "assert min_rooms([[1, 10], [2, 9], [3, 8]]) == 3",
+    "assert min_rooms([[1, 2]]) == 1"
+  ],
+  "order": 43
+}

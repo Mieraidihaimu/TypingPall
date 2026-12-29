@@ -1,0 +1,94 @@
+{
+  "id": "lld-bloom-filter",
+  "title": "Bloom filter: maybe-present membership",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "A bit array plus several hashes answers 'definitely not present' or 'maybe present'. add sets every hashed bit; contains returns False only when some hashed bit is still clear. False positives are possible; false negatives are not.",
+  "code": [
+    "import hashlib",
+    "",
+    "# Several hashes set bits; a clear bit proves the key was never added.",
+    "class BloomFilter:",
+    "    def __init__(self, size, hashes):",
+    "        self.size = size",
+    "        self.hashes = hashes",
+    "        self.bits = [False] * size",
+    "",
+    "    def _indexes(self, key):",
+    "        for seed in range(self.hashes):",
+    "            digest = hashlib.md5(f'{seed}:{key}'.encode()).hexdigest()",
+    "            yield int(digest, 16) % self.size",
+    "",
+    "    def add(self, key):",
+    "        for index in self._indexes(key):",
+    "            self.bits[index] = True",
+    "",
+    "    def contains(self, key):",
+    "        return all(self.bits[index] for index in self._indexes(key))"
+  ],
+  "family": "bloom-filter",
+  "triggers": [
+    "cheap membership test where a false positive is acceptable",
+    "avoid a disk or network lookup for keys that cannot be present"
+  ],
+  "prompts": [
+    "A crawler skips URLs it has definitely never stored, accepting that a maybe-seen URL still needs a real lookup.",
+    "A username checker rejects names that cannot exist before querying the database."
+  ],
+  "invariant": "If add(key) ran, every bit hashed from that key is True; contains is False only when at least one of those bits is still False.",
+  "mantra": "A clear bit means no; all bits set means maybe.",
+  "pitfalls": [
+    "contains True is not proof of membership; follow up with the real store.",
+    "There is no delete: clearing bits could create false negatives for other keys.",
+    "Too few bits or too many keys raise the false-positive rate."
+  ],
+  "anchors": [
+    {
+      "name": "Design a Bloom filter",
+      "trick": "Bit array plus k hashes; false positives only."
+    },
+    {
+      "name": "Design a web crawler",
+      "trick": "Use the filter to skip URLs that cannot have been seen."
+    }
+  ],
+  "keyLineIndices": [
+    10,
+    12,
+    16,
+    19
+  ],
+  "complexity": {
+    "time": "O(k) per add or contains for k hashes",
+    "space": "O(size) bits"
+  },
+  "mutations": [
+    {
+      "line": 19,
+      "replacement": "        return any(self.bits[index] for index in self._indexes(key))",
+      "explanation": "A single set bit reports membership, so almost every unseen key looks present."
+    },
+    {
+      "line": 16,
+      "replacement": "            self.bits[index] = False",
+      "explanation": "add clears bits instead of setting them, so a just-added key can look absent."
+    }
+  ],
+  "test": [
+    "bloom = BloomFilter(size=64, hashes=3)",
+    "assert bloom.contains('alpha') is False",
+    "bloom.add('alpha')",
+    "bloom.add('beta')",
+    "assert bloom.contains('alpha') is True",
+    "assert bloom.contains('beta') is True",
+    "assert bloom.contains('never-added-key-xyz') in (True, False)",
+    "tiny = BloomFilter(size=8, hashes=2)",
+    "for word in ['a', 'b', 'c', 'd']:",
+    "    tiny.add(word)",
+    "    assert tiny.contains(word) is True",
+    "missing = [f'miss-{i}' for i in range(20)]",
+    "assert any(tiny.contains(word) is False for word in missing)"
+  ],
+  "order": 49
+}

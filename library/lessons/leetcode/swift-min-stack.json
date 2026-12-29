@@ -1,0 +1,75 @@
+{
+  "id": "swift-min-stack",
+  "title": "Min-stack: constant-time minimum in Swift",
+  "category": "Swift interview patterns",
+  "track": "leetcode",
+  "language": "swift",
+  "summary": "A stack that reports its current minimum in constant time by storing the running minimum with every pushed value.",
+  "code": [
+    "struct MinStack {",
+    "    private var frames: [(value: Int, minimum: Int)] = []",
+    "",
+    "    mutating func push(_ value: Int) {",
+    "        let currentMin = frames.last.map { min(value, $0.minimum) } ?? value",
+    "        frames.append((value, currentMin))",
+    "    }",
+    "",
+    "    mutating func pop() -> Int? {",
+    "        frames.popLast()?.value",
+    "    }",
+    "",
+    "    func top() -> Int? {",
+    "        frames.last?.value",
+    "    }",
+    "",
+    "    func minimum() -> Int? {",
+    "        frames.last?.minimum",
+    "    }",
+    "}"
+  ],
+  "family": "stack",
+  "triggers": [
+    "a stack that must report its minimum after every push and pop",
+    "constant-time minimum without rescanning remaining values"
+  ],
+  "prompts": [
+    "Keep a stack of intermediate values and show the smallest stored value after every push and pop.",
+    "A zoom history needs the current level and the lowest level still on the stack."
+  ],
+  "invariant": "frames.last?.minimum is the minimum value among all frames currently stored.",
+  "mantra": "Store the min with the value; a pop reveals the previous min.",
+  "pitfalls": [
+    "A single min variable cannot restore the previous minimum after the current min is popped.",
+    "popLast returns nil on an empty stack, which this API surfaces as nil."
+  ],
+  "anchors": [
+    {
+      "name": "Min Stack",
+      "trick": "Pair each value with the minimum at that depth."
+    }
+  ],
+  "keyLineIndices": [
+    4,
+    5,
+    17
+  ],
+  "complexity": {
+    "time": "O(1) per operation",
+    "space": "O(n)"
+  },
+  "test": [
+    "var stack = MinStack()",
+    "precondition(stack.pop() == nil && stack.top() == nil && stack.minimum() == nil)",
+    "stack.push(3)",
+    "stack.push(5)",
+    "precondition(stack.top() == 5 && stack.minimum() == 3)",
+    "stack.push(2)",
+    "stack.push(2)",
+    "precondition(stack.minimum() == 2)",
+    "precondition(stack.pop() == 2 && stack.minimum() == 2)",
+    "precondition(stack.pop() == 2 && stack.minimum() == 3)",
+    "precondition(stack.pop() == 5 && stack.top() == 3)",
+    "precondition(stack.pop() == 3 && stack.minimum() == nil)"
+  ],
+  "order": 137
+}

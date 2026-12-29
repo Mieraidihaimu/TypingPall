@@ -83,15 +83,20 @@ final class TypingPallUITests: XCTestCase {
         input.typeText("draft")
 
         app.typeKey(",", modifierFlags: .command)
-        let libraryTab = app.segment("Library")
-        XCTAssertTrue(libraryTab.waitForExistence(timeout: 5))
-        libraryTab.click()
-        app.buttons["Add Script"].click()
+        XCTAssertTrue(app.settingsDidOpen(), "Settings should open")
+        app.openSettingsLibraryTab()
+        let addScript = app.settingsAddScriptButton()
+        XCTAssertTrue(addScript.waitForExistence(timeout: 5))
+        addScript.click()
         XCTAssertTrue(app.textViews["scriptText"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].click()
 
         app.typeKey(",", modifierFlags: .command)
-        app.buttons["Open Library"].click()
+        XCTAssertTrue(app.settingsDidOpen(), "Settings should reopen")
+        app.openSettingsLibraryTab()
+        let openLibrary = app.buttons["settingsOpenLibrary"]
+        XCTAssertTrue(openLibrary.waitForExistence(timeout: 5))
+        openLibrary.click()
         XCTAssertTrue(app.textFields["lessonSearch"].waitForExistence(timeout: 5))
         app.buttons["Done"].click()
         XCTAssertEqual(input.value as? String, "draft")
@@ -266,5 +271,45 @@ private extension XCUIApplication {
     func segment(_ label: String) -> XCUIElement {
         let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.radioButton.rawValue]
         return descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", label, types)).firstMatch
+    }
+
+    func settingsAddScriptButton() -> XCUIElement {
+        let identified = buttons["settingsAddScript"]
+        if identified.exists { return identified }
+        return buttons.matching(NSPredicate(format: "label == %@", "Add Script")).firstMatch
+    }
+
+    func openSettingsLibraryTab() {
+        let candidates = [
+            descendants(matching: .any)["settingsLibraryTab"],
+            toolbars.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Library", "openLibrary")).firstMatch,
+            descendants(matching: .any).matching(
+                NSPredicate(format: "label == %@ AND identifier != %@", "Library", "openLibrary")
+            ).firstMatch
+        ]
+        for candidate in candidates where candidate.waitForExistence(timeout: 2) {
+            candidate.click()
+            if settingsAddScriptButton().waitForExistence(timeout: 2) { return }
+        }
+        XCTFail("Settings Library tab did not reveal Add Script")
+    }
+
+    func settingsDidOpen() -> Bool {
+        let markers = [
+            descendants(matching: .any)["settingsAppearanceTab"],
+            descendants(matching: .any)["settingsLibraryTab"],
+            checkBoxes["Show virtual Keyboard"],
+            staticTexts["Typing Font size"],
+            toolbars.buttons["Appearance"],
+            toolbars.buttons["Library"],
+            buttons["settingsAddScript"],
+            buttons["settingsOpenLibrary"]
+        ]
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if markers.contains(where: \.exists) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return markers.contains(where: \.exists)
     }
 }

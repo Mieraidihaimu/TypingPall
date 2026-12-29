@@ -1,0 +1,101 @@
+{
+  "id": "lld-autocomplete",
+  "title": "Autocomplete: prefix walk and ranked suggestions",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Store weighted phrases in a trie. A prefix walk finds the subtree; a depth-first collect gathers complete phrases, then ranks by weight and name. Returns at most k suggestions.",
+  "code": [
+    "# Walk the prefix, collect complete phrases under that node, then rank them.",
+    "class Autocomplete:",
+    "    def __init__(self):",
+    "        self.root = {}",
+    "",
+    "    def insert(self, phrase, weight=1):",
+    "        node = self.root",
+    "        for char in phrase:",
+    "            node = node.setdefault(char, {})",
+    "        node[None] = node.get(None, 0) + weight",
+    "",
+    "    def suggest(self, prefix, k):",
+    "        node = self.root",
+    "        for char in prefix:",
+    "            if char not in node:",
+    "                return []",
+    "            node = node[char]",
+    "        found = []",
+    "        def collect(current, path):",
+    "            if None in current:",
+    "                found.append((current[None], prefix + path))",
+    "            for char, child in current.items():",
+    "                if char is not None:",
+    "                    collect(child, path + char)",
+    "        collect(node, '')",
+    "        found.sort(key=lambda item: (-item[0], item[1]))",
+    "        return [phrase for _, phrase in found[:k]]"
+  ],
+  "family": "trie",
+  "triggers": [
+    "suggest completions for a typed prefix",
+    "rank matches by frequency or weight after a prefix walk"
+  ],
+  "prompts": [
+    "A search box shows the three most popular queries that start with the letters typed so far.",
+    "A contacts field suggests names that match the prefix, heaviest first, then alphabetical on ties."
+  ],
+  "invariant": "Every inserted phrase ends at a node whose None key holds its total weight, and suggest only returns phrases that start with the prefix.",
+  "mantra": "Walk the prefix, collect the subtree, sort by weight then name.",
+  "pitfalls": [
+    "A prefix node may itself be a complete phrase; check None before walking children.",
+    "None is the end marker, so the child loop must skip it.",
+    "Collecting the whole trie on every keystroke is too slow; the prefix walk is the point."
+  ],
+  "anchors": [
+    {
+      "name": "Design Search Autocomplete System",
+      "trick": "Trie of sentences plus a top-k rank of the matching subtree."
+    },
+    {
+      "name": "Implement Trie",
+      "trick": "The prefix walk is the same; autocomplete adds ranking."
+    }
+  ],
+  "keyLineIndices": [
+    9,
+    14,
+    19,
+    22,
+    25
+  ],
+  "complexity": {
+    "time": "O(p + m log m) for prefix length p and m matches in the subtree",
+    "space": "O(total characters stored)"
+  },
+  "mutations": [
+    {
+      "line": 22,
+      "replacement": "                if char is None:",
+      "explanation": "Walks only the end marker and skips letter children, so no completions are collected."
+    },
+    {
+      "line": 25,
+      "replacement": "        found.sort(key=lambda item: (item[0], item[1]))",
+      "explanation": "Sorts lightest first, so the top-k list returns the least popular phrases."
+    }
+  ],
+  "test": [
+    "engine = Autocomplete()",
+    "engine.insert('cat', 2)",
+    "engine.insert('car', 5)",
+    "engine.insert('card', 5)",
+    "engine.insert('dog', 9)",
+    "engine.insert('car', 1)",
+    "assert engine.suggest('ca', 3) == ['car', 'card', 'cat']",
+    "assert engine.suggest('car', 2) == ['car', 'card']",
+    "assert engine.suggest('d', 1) == ['dog']",
+    "assert engine.suggest('z', 3) == []",
+    "assert engine.suggest('', 2) == ['dog', 'car']",
+    "assert engine.suggest('cat', 3) == ['cat']"
+  ],
+  "order": 43
+}

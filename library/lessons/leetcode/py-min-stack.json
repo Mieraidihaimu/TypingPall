@@ -1,0 +1,95 @@
+{
+  "id": "py-min-stack",
+  "title": "Min-stack: constant-time minimum",
+  "category": "Python data structures",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "A stack that also reports its current minimum in O(1). Each entry stores the value and the minimum of the stack after that push, so a pop restores the previous minimum automatically.",
+  "code": [
+    "# Each frame stores the value and the minimum of the stack at that depth.",
+    "class MinStack:",
+    "    def __init__(self):",
+    "        self.frames = []",
+    "",
+    "    def push(self, value):",
+    "        current_min = value if not self.frames else min(value, self.frames[-1][1])",
+    "        self.frames.append((value, current_min))",
+    "",
+    "    def pop(self):",
+    "        if not self.frames:",
+    "            return None",
+    "        return self.frames.pop()[0]",
+    "",
+    "    def top(self):",
+    "        if not self.frames:",
+    "            return None",
+    "        return self.frames[-1][0]",
+    "",
+    "    def minimum(self):",
+    "        if not self.frames:",
+    "            return None",
+    "        return self.frames[-1][1]"
+  ],
+  "family": "stack",
+  "triggers": [
+    "a stack that must report its minimum after every push and pop",
+    "undo a push without rescanning the remaining values"
+  ],
+  "prompts": [
+    "A calculator keeps a stack of intermediate values and must show the smallest value currently stored after every operation.",
+    "A browser history of zoom levels needs the current zoom and the lowest zoom still on the stack, both in constant time."
+  ],
+  "invariant": "frames[-1][1] is the minimum value among all frames currently on the stack.",
+  "mantra": "Store the min with the value; a pop reveals the previous min.",
+  "pitfalls": [
+    "A single min variable is not enough: popping the current min must restore the previous one.",
+    "A second stack of minima works too, but must push a new min only when the value is <= the current min, or always push.",
+    "Empty pop, top and minimum return None in this lesson."
+  ],
+  "anchors": [
+    {
+      "name": "Min Stack",
+      "trick": "Exactly this: pair each value with the min at that depth."
+    },
+    {
+      "name": "Max Stack",
+      "trick": "Store the running maximum the same way."
+    }
+  ],
+  "keyLineIndices": [
+    6,
+    7,
+    22
+  ],
+  "complexity": {
+    "time": "O(1) per operation",
+    "space": "O(n)"
+  },
+  "mutations": [
+    {
+      "line": 6,
+      "replacement": "        current_min = value",
+      "explanation": "Ignores the previous minimum, so a larger push hides a smaller value still on the stack."
+    },
+    {
+      "line": 22,
+      "replacement": "        return self.frames[-1][0]",
+      "explanation": "Returns the top value instead of the stored minimum."
+    }
+  ],
+  "test": [
+    "stack = MinStack()",
+    "assert stack.pop() is None and stack.top() is None and stack.minimum() is None",
+    "stack.push(3)",
+    "stack.push(5)",
+    "assert stack.top() == 5 and stack.minimum() == 3",
+    "stack.push(2)",
+    "stack.push(2)",
+    "assert stack.minimum() == 2",
+    "assert stack.pop() == 2 and stack.minimum() == 2",
+    "assert stack.pop() == 2 and stack.minimum() == 3",
+    "assert stack.pop() == 5 and stack.top() == 3 and stack.minimum() == 3",
+    "assert stack.pop() == 3 and stack.minimum() is None"
+  ],
+  "order": 16
+}

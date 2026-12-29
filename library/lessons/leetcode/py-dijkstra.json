@@ -1,0 +1,103 @@
+{
+  "id": "py-dijkstra",
+  "title": "Dijkstra: shortest path with a heap",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Shortest distances from one start on a graph with nonnegative weights. Pop the cheapest unsettled node; a sequence number breaks equal-cost ties before nodes are compared. Skip a stale heap entry whose cost is no longer the recorded distance. O((V + E) log V).",
+  "code": [
+    "import heapq",
+    "from itertools import count",
+    "",
+    "# Nonnegative weights: once a node is popped at its best cost, that cost is final.",
+    "def shortest_paths(graph, start):",
+    "    dist = {start: 0}",
+    "    order = count()",
+    "    heap = [(0, next(order), start)]",
+    "    while heap:",
+    "        cost, _, node = heapq.heappop(heap)",
+    "        if cost != dist[node]:",
+    "            continue",
+    "        for neighbor, weight in graph.get(node, []):",
+    "            candidate = cost + weight",
+    "            if candidate < dist.get(neighbor, float('inf')):",
+    "                dist[neighbor] = candidate",
+    "                heapq.heappush(heap, (candidate, next(order), neighbor))",
+    "    return dist"
+  ],
+  "family": "shortest-path",
+  "triggers": [
+    "shortest path or cheapest route with nonnegative edge weights",
+    "a grid or graph where BFS hop-count is not the cost you care about"
+  ],
+  "prompts": [
+    "A courier pays a different toll on each road. Find the cheapest cost from the depot to every reachable stop.",
+    "A game map has tiles with travel times. Report the fastest time from the spawn tile to every tile that can be reached."
+  ],
+  "invariant": "When a node is popped with cost equal to dist[node], dist[node] is the shortest distance from start; later pops of that node are stale.",
+  "mantra": "Pop the cheapest unsettled node; relax its edges; ignore stale heap entries.",
+  "pitfalls": [
+    "Negative weights break the 'first pop is final' rule; use Bellman-Ford instead.",
+    "Without the stale-entry check, an outdated cheaper-looking cost can re-expand a node.",
+    "The sequence number keeps equal-cost heap entries from comparing node objects that may not be ordered.",
+    "graph.get(node, []) treats a missing adjacency list as a sink with no outgoing edges.",
+    "BFS is enough only when every edge costs the same."
+  ],
+  "anchors": [
+    {
+      "name": "Network Delay Time",
+      "trick": "Dijkstra from the source; the answer is the max finite distance, or -1."
+    },
+    {
+      "name": "Path with Minimum Effort",
+      "trick": "Cost of a path is the max edge on it; Dijkstra still applies."
+    },
+    {
+      "name": "Cheapest Flights Within K Stops",
+      "trick": "Stop count is a second dimension; plain Dijkstra is not enough."
+    }
+  ],
+  "keyLineIndices": [
+    9,
+    10,
+    14,
+    15
+  ],
+  "complexity": {
+    "time": "O((V + E) log V)",
+    "space": "O(V + E)"
+  },
+  "mutations": [
+    {
+      "line": 15,
+      "replacement": "                dist[neighbor] = cost",
+      "explanation": "Records the cost to the current node and ignores the edge weight, so every reachable neighbor looks as cheap as the node that reached it."
+    },
+    {
+      "line": 14,
+      "replacement": "            if candidate < dist.get(neighbor, 0):",
+      "explanation": "Unvisited neighbors default to 0, so a positive-weight edge never looks cheaper and the search never leaves the start."
+    }
+  ],
+  "test": [
+    "graph = {",
+    "    'a': [('b', 4), ('c', 1)],",
+    "    'c': [('b', 2), ('d', 5)],",
+    "    'b': [('d', 1)],",
+    "    'd': [],",
+    "}",
+    "assert shortest_paths(graph, 'a') == {'a': 0, 'c': 1, 'b': 3, 'd': 4}",
+    "assert shortest_paths({'x': []}, 'x') == {'x': 0}",
+    "assert shortest_paths({'s': [('t', 0)], 't': []}, 's') == {'s': 0, 't': 0}",
+    "wide = {0: [(1, 10), (2, 1)], 2: [(1, 1)], 1: []}",
+    "assert shortest_paths(wide, 0)[1] == 2",
+    "from enum import Enum",
+    "class Stop(Enum):",
+    "    DEPOT = 1",
+    "    EAST = 2",
+    "    WEST = 3",
+    "tied = {Stop.DEPOT: [(Stop.EAST, 1), (Stop.WEST, 1)], Stop.EAST: [], Stop.WEST: []}",
+    "assert shortest_paths(tied, Stop.DEPOT) == {Stop.DEPOT: 0, Stop.EAST: 1, Stop.WEST: 1}"
+  ],
+  "order": 38
+}

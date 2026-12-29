@@ -1,0 +1,86 @@
+{
+  "id": "py-bipartite",
+  "title": "Graph coloring: bipartite check",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Decide whether an undirected graph can be colored with two colors so every edge joins opposite colors. BFS paints each component; a neighbor that already has the same color is a conflict. O(V + E).",
+  "code": [
+    "from collections import deque",
+    "",
+    "# Two colors: a neighbor must take the opposite color of the node that reached it.",
+    "def is_bipartite(graph):",
+    "    color = {}",
+    "    for start in graph:",
+    "        if start in color:",
+    "            continue",
+    "        color[start] = 0",
+    "        queue = deque([start])",
+    "        while queue:",
+    "            node = queue.popleft()",
+    "            for neighbor in graph[node]:",
+    "                if neighbor not in color:",
+    "                    color[neighbor] = 1 - color[node]",
+    "                    queue.append(neighbor)",
+    "                elif color[neighbor] == color[node]:",
+    "                    return False",
+    "    return True"
+  ],
+  "family": "graph-coloring",
+  "triggers": [
+    "split nodes into two groups so every edge crosses the groups",
+    "detect an odd cycle in an undirected graph"
+  ],
+  "prompts": [
+    "Students must sit in two rows so that no pair of rivals shares a row. Decide whether such a seating exists.",
+    "A map of radio towers has interference edges. Can the towers be split onto two frequencies with no interfering pair sharing a frequency?"
+  ],
+  "invariant": "Every colored neighbor of a node has the opposite color, and every component is painted from its own start.",
+  "mantra": "Paint a neighbor the opposite color; a same-color neighbor is an odd cycle.",
+  "pitfalls": [
+    "Disconnected graphs need a fresh start for every uncolored node.",
+    "An undirected edge must appear in both adjacency lists, or a conflict can be missed.",
+    "A graph with an odd cycle is not bipartite; a tree always is."
+  ],
+  "anchors": [
+    {
+      "name": "Is Graph Bipartite?",
+      "trick": "Exactly this coloring scan."
+    },
+    {
+      "name": "Possible Bipartition",
+      "trick": "Build the dislike graph, then run the same two-color check."
+    }
+  ],
+  "keyLineIndices": [
+    13,
+    14,
+    16
+  ],
+  "complexity": {
+    "time": "O(V + E)",
+    "space": "O(V)"
+  },
+  "mutations": [
+    {
+      "line": 14,
+      "replacement": "                    color[neighbor] = color[node]",
+      "explanation": "Neighbors get the same color, so a valid bipartite edge looks like a conflict."
+    },
+    {
+      "line": 6,
+      "replacement": "        if start not in color:",
+      "explanation": "The loop body is skipped for every uncolored start, so the function returns True without painting."
+    }
+  ],
+  "test": [
+    "assert is_bipartite({0: [1, 3], 1: [0, 2], 2: [1, 3], 3: [0, 2]}) is True",
+    "assert is_bipartite({0: [1, 2, 3], 1: [0, 2], 2: [0, 1, 3], 3: [0, 2]}) is False",
+    "assert is_bipartite({0: [], 1: []}) is True",
+    "assert is_bipartite({0: [1], 1: [0]}) is True",
+    "assert is_bipartite({0: [1], 1: [0, 2], 2: [1, 0], 0: [1, 2]}) is False",
+    "triangle = {0: [1, 2], 1: [0, 2], 2: [0, 1]}",
+    "assert is_bipartite(triangle) is False"
+  ],
+  "order": 44
+}
