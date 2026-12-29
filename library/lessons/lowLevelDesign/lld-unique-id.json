@@ -22,9 +22,9 @@
     "        if now < self.last_ms:",
     "            raise RuntimeError('clock moved backwards')",
     "        if now == self.last_ms:",
-    "            self.sequence = (self.sequence + 1) & 0xFFF",
-    "            if self.sequence == 0:",
+    "            if self.sequence == 0xFFF:",
     "                raise RuntimeError('sequence overflow')",
+    "            self.sequence += 1",
     "        else:",
     "            self.sequence = 0",
     "        self.last_ms = now",
@@ -59,7 +59,7 @@
   "keyLineIndices": [
     13,
     16,
-    17,
+    18,
     20,
     22
   ],
@@ -109,7 +109,20 @@
     "now[0] = 2000",
     "burst = IdWorker(1, clock=lambda: now[0])",
     "ids = [burst.next_id() for _ in range(5)]",
-    "assert ids == sorted(ids) and len(set(ids)) == 5"
+    "assert ids == sorted(ids) and len(set(ids)) == 5",
+    "now[0] = 3000",
+    "overflow = IdWorker(2, clock=lambda: now[0])",
+    "minted = [overflow.next_id() for _ in range(4096)]",
+    "assert len(set(minted)) == 4096",
+    "for _ in range(2):",
+    "    try:",
+    "        overflow.next_id()",
+    "    except RuntimeError:",
+    "        pass",
+    "    else:",
+    "        raise AssertionError('overflow minted an id')",
+    "now[0] = 3001",
+    "assert overflow.next_id() & 0xFFF == 0"
   ],
   "order": 46
 }

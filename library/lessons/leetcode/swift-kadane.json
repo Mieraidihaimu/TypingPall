@@ -1,6 +1,6 @@
 {
   "id": "swift-kadane",
-  "title": "Kadane: best contiguous sum",
+  "title": "Kadane: best contiguous sum in Swift",
   "category": "Swift interview patterns",
   "track": "leetcode",
   "language": "swift",

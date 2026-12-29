@@ -2360,8 +2360,8 @@
     "category": "Python interview patterns",
     "track": "leetcode",
     "language": "python",
-    "summary": "Shortest distances from one start on a graph with nonnegative weights. Pop the cheapest unsettled node; skip a stale heap entry whose cost is no longer the recorded distance. O((V + E) log V).",
-    "code": "import heapq\n\n# Nonnegative weights: once a node is popped at its best cost, that cost is final.\ndef shortest_paths(graph, start):\n    dist = {start: 0}\n    heap = [(0, start)]\n    while heap:\n        cost, node = heapq.heappop(heap)\n        if cost != dist[node]:\n            continue\n        for neighbor, weight in graph.get(node, []):\n            candidate = cost + weight\n            if candidate < dist.get(neighbor, float('inf')):\n                dist[neighbor] = candidate\n                heapq.heappush(heap, (candidate, neighbor))\n    return dist",
+    "summary": "Shortest distances from one start on a graph with nonnegative weights. Pop the cheapest unsettled node; a sequence number breaks equal-cost ties before nodes are compared. Skip a stale heap entry whose cost is no longer the recorded distance. O((V + E) log V).",
+    "code": "import heapq\nfrom itertools import count\n\n# Nonnegative weights: once a node is popped at its best cost, that cost is final.\ndef shortest_paths(graph, start):\n    dist = {start: 0}\n    order = count()\n    heap = [(0, next(order), start)]\n    while heap:\n        cost, _, node = heapq.heappop(heap)\n        if cost != dist[node]:\n            continue\n        for neighbor, weight in graph.get(node, []):\n            candidate = cost + weight\n            if candidate < dist.get(neighbor, float('inf')):\n                dist[neighbor] = candidate\n                heapq.heappush(heap, (candidate, next(order), neighbor))\n    return dist",
     "family": "shortest-path",
     "triggers": [
       "shortest path or cheapest route with nonnegative edge weights",
@@ -2376,6 +2376,7 @@
     "pitfalls": [
       "Negative weights break the 'first pop is final' rule; use Bellman-Ford instead.",
       "Without the stale-entry check, an outdated cheaper-looking cost can re-expand a node.",
+      "The sequence number keeps equal-cost heap entries from comparing node objects that may not be ordered.",
       "graph.get(node, []) treats a missing adjacency list as a sink with no outgoing edges.",
       "BFS is enough only when every edge costs the same."
     ],
@@ -2394,10 +2395,10 @@
       }
     ],
     "keyLineIndices": [
-      7,
-      8,
-      12,
-      13
+      9,
+      10,
+      14,
+      15
     ],
     "complexity": {
       "time": "O((V + E) log V)",
@@ -2405,12 +2406,12 @@
     },
     "mutations": [
       {
-        "line": 13,
+        "line": 15,
         "replacement": "                dist[neighbor] = cost",
         "explanation": "Records the cost to the current node and ignores the edge weight, so every reachable neighbor looks as cheap as the node that reached it."
       },
       {
-        "line": 12,
+        "line": 14,
         "replacement": "            if candidate < dist.get(neighbor, 0):",
         "explanation": "Unvisited neighbors default to 0, so a positive-weight edge never looks cheaper and the search never leaves the start."
       }
@@ -2426,7 +2427,14 @@
       "assert shortest_paths({'x': []}, 'x') == {'x': 0}",
       "assert shortest_paths({'s': [('t', 0)], 't': []}, 's') == {'s': 0, 't': 0}",
       "wide = {0: [(1, 10), (2, 1)], 2: [(1, 1)], 1: []}",
-      "assert shortest_paths(wide, 0)[1] == 2"
+      "assert shortest_paths(wide, 0)[1] == 2",
+      "from enum import Enum",
+      "class Stop(Enum):",
+      "    DEPOT = 1",
+      "    EAST = 2",
+      "    WEST = 3",
+      "tied = {Stop.DEPOT: [(Stop.EAST, 1), (Stop.WEST, 1)], Stop.EAST: [], Stop.WEST: []}",
+      "assert shortest_paths(tied, Stop.DEPOT) == {Stop.DEPOT: 0, Stop.EAST: 1, Stop.WEST: 1}"
     ]
   },
   {
@@ -4430,7 +4438,7 @@
   },
   {
     "id": "swift-kadane",
-    "title": "Kadane: best contiguous sum",
+    "title": "Kadane: best contiguous sum in Swift",
     "category": "Swift interview patterns",
     "track": "leetcode",
     "language": "swift",
@@ -4476,7 +4484,7 @@
   },
   {
     "id": "swift-min-stack",
-    "title": "Min-stack: constant-time minimum",
+    "title": "Min-stack: constant-time minimum in Swift",
     "category": "Swift interview patterns",
     "track": "leetcode",
     "language": "swift",
@@ -4529,7 +4537,7 @@
   },
   {
     "id": "swift-rotated-search",
-    "title": "Binary search: rotated sorted array",
+    "title": "Binary search: rotated sorted array in Swift",
     "category": "Swift interview patterns",
     "track": "leetcode",
     "language": "swift",
@@ -5802,7 +5810,7 @@
     "track": "lowLevelDesign",
     "language": "python",
     "summary": "Mint a 64-bit id from a millisecond timestamp, a worker id and a per-millisecond sequence. The same worker never reuses a sequence in one millisecond; a backwards clock is rejected. The clock is injected for tests.",
-    "code": "# 41 bits of time, 10 bits of worker, 12 bits of sequence.\nclass IdWorker:\n    def __init__(self, worker_id, clock, epoch=0):\n        if not 0 <= worker_id < 1024:\n            raise ValueError('worker_id out of range')\n        self.worker_id = worker_id\n        self.clock = clock\n        self.epoch = epoch\n        self.last_ms = -1\n        self.sequence = 0\n\n    def next_id(self):\n        now = self.clock()\n        if now < self.last_ms:\n            raise RuntimeError('clock moved backwards')\n        if now == self.last_ms:\n            self.sequence = (self.sequence + 1) & 0xFFF\n            if self.sequence == 0:\n                raise RuntimeError('sequence overflow')\n        else:\n            self.sequence = 0\n        self.last_ms = now\n        return ((now - self.epoch) << 22) | (self.worker_id << 12) | self.sequence",
+    "code": "# 41 bits of time, 10 bits of worker, 12 bits of sequence.\nclass IdWorker:\n    def __init__(self, worker_id, clock, epoch=0):\n        if not 0 <= worker_id < 1024:\n            raise ValueError('worker_id out of range')\n        self.worker_id = worker_id\n        self.clock = clock\n        self.epoch = epoch\n        self.last_ms = -1\n        self.sequence = 0\n\n    def next_id(self):\n        now = self.clock()\n        if now < self.last_ms:\n            raise RuntimeError('clock moved backwards')\n        if now == self.last_ms:\n            if self.sequence == 0xFFF:\n                raise RuntimeError('sequence overflow')\n            self.sequence += 1\n        else:\n            self.sequence = 0\n        self.last_ms = now\n        return ((now - self.epoch) << 22) | (self.worker_id << 12) | self.sequence",
     "family": "unique-id",
     "triggers": [
       "generate unique ids across machines without a central counter",
@@ -5832,7 +5840,7 @@
     "keyLineIndices": [
       13,
       16,
-      17,
+      18,
       20,
       22
     ],
@@ -5882,7 +5890,20 @@
       "now[0] = 2000",
       "burst = IdWorker(1, clock=lambda: now[0])",
       "ids = [burst.next_id() for _ in range(5)]",
-      "assert ids == sorted(ids) and len(set(ids)) == 5"
+      "assert ids == sorted(ids) and len(set(ids)) == 5",
+      "now[0] = 3000",
+      "overflow = IdWorker(2, clock=lambda: now[0])",
+      "minted = [overflow.next_id() for _ in range(4096)]",
+      "assert len(set(minted)) == 4096",
+      "for _ in range(2):",
+      "    try:",
+      "        overflow.next_id()",
+      "    except RuntimeError:",
+      "        pass",
+      "    else:",
+      "        raise AssertionError('overflow minted an id')",
+      "now[0] = 3001",
+      "assert overflow.next_id() & 0xFFF == 0"
     ]
   },
   {

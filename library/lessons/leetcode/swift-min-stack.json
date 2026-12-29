@@ -1,6 +1,6 @@
 {
   "id": "swift-min-stack",
-  "title": "Min-stack: constant-time minimum",
+  "title": "Min-stack: constant-time minimum in Swift",
   "category": "Swift interview patterns",
   "track": "leetcode",
   "language": "swift",

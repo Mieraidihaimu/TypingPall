@@ -1,6 +1,6 @@
 {
   "id": "swift-rotated-search",
-  "title": "Binary search: rotated sorted array",
+  "title": "Binary search: rotated sorted array in Swift",
   "category": "Swift interview patterns",
   "track": "leetcode",
   "language": "swift",
