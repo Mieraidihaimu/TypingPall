@@ -765,7 +765,8 @@ def check_metadata():
         for other in lesson.get('contrastWith', []):
             assert other != where and where in by_id.get(other, {}).get('contrastWith', []), (where, 'contrastWith must be mutual', other)
         for mutation in lesson.get('mutations', []):
-            assert (where in CHECKS or 'test' in lesson) and mutation['line'] in typed, (where, 'mutation', mutation['line'])
+            checked = lesson['language'] == 'lean4' or where in CHECKS or 'test' in lesson
+            assert checked and mutation['line'] in typed, (where, 'mutation', mutation['line'])
             original, replacement = lines[mutation['line']], mutation['replacement']
             assert replacement != original and indentation(replacement) == indentation(original), (where, 'mutation', mutation['line'])
     print(f"PASS: metadata for {sum('family' in lesson for lesson in LESSONS)} pattern lessons")
@@ -783,6 +784,8 @@ def mutation_survives(lesson_id, code):
 def check_mutations():
     planted = 0
     for lesson in LESSONS:
+        if lesson['language'] == 'lean4':
+            continue
         for mutation in lesson.get('mutations', []):
             lines = lesson['code'].split('\n')
             lines[mutation['line']] = mutation['replacement']

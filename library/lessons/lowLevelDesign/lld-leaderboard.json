@@ -1,0 +1,86 @@
+{
+  "id": "lld-leaderboard",
+  "title": "Leaderboard: add score and take the top k",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Keep a running score per player. top(k) returns the k highest scores, breaking ties by player name so the ranking is stable. reset removes a player.",
+  "code": [
+    "# Rank by score descending, then by player name for a stable tie break.",
+    "class Leaderboard:",
+    "    def __init__(self):",
+    "        self.scores = {}",
+    "",
+    "    def add_score(self, player, delta):",
+    "        self.scores[player] = self.scores.get(player, 0) + delta",
+    "",
+    "    def top(self, k):",
+    "        ranked = sorted(self.scores.items(), key=lambda item: (-item[1], item[0]))",
+    "        return ranked[:k]",
+    "",
+    "    def reset(self, player):",
+    "        self.scores.pop(player, None)"
+  ],
+  "family": "leaderboard",
+  "triggers": [
+    "rank players by a running score and return the top k",
+    "a scoreboard that must stay ordered after increments"
+  ],
+  "prompts": [
+    "A game adds points after each match and must show the ten highest scores, with ties broken by player name.",
+    "A contest dashboard increments a team's score and can drop a disqualified team from the board."
+  ],
+  "invariant": "scores[player] is the sum of every accepted delta for that player, and top returns those pairs ordered by score then name.",
+  "mantra": "Add the delta; sort by score down, name up; take k.",
+  "pitfalls": [
+    "Replacing a score instead of adding loses earlier points.",
+    "Without a tie break, equal scores can shuffle between calls.",
+    "Sorting the whole map is fine for a demo; a heap or tree is the scale-up."
+  ],
+  "anchors": [
+    {
+      "name": "Design a leaderboard",
+      "trick": "Map of scores plus a ranked top-k read."
+    },
+    {
+      "name": "Design a ranking system",
+      "trick": "Stable ties and reset are part of the API."
+    }
+  ],
+  "keyLineIndices": [
+    6,
+    9,
+    10,
+    13
+  ],
+  "complexity": {
+    "time": "O(1) add, O(n log n) top",
+    "space": "O(n)"
+  },
+  "mutations": [
+    {
+      "line": 6,
+      "replacement": "        self.scores[player] = delta",
+      "explanation": "Overwrites the previous score, so earlier points disappear."
+    },
+    {
+      "line": 9,
+      "replacement": "        ranked = sorted(self.scores.items(), key=lambda item: (item[1], item[0]))",
+      "explanation": "Lowest scores come first, so top(k) returns the bottom of the board."
+    }
+  ],
+  "test": [
+    "board = Leaderboard()",
+    "board.add_score('bo', 5)",
+    "board.add_score('ana', 5)",
+    "board.add_score('cy', 7)",
+    "board.add_score('bo', 3)",
+    "assert board.top(2) == [('bo', 8), ('cy', 7)]",
+    "assert board.top(10) == [('bo', 8), ('cy', 7), ('ana', 5)]",
+    "board.reset('bo')",
+    "assert board.top(2) == [('cy', 7), ('ana', 5)]",
+    "board.reset('missing')",
+    "assert board.top(0) == []"
+  ],
+  "order": 47
+}

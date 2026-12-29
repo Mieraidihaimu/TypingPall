@@ -1,0 +1,89 @@
+{
+  "id": "py-dutch-flag",
+  "title": "Dutch national flag: three-way partition",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Sort an array of 0s, 1s and 2s in place. low is the next slot for 0, high is the next slot for 2, and mid scans the unknown middle. After swapping with high, do not advance mid: the swapped-in value is still unseen. O(n).",
+  "code": [
+    "# [0, low) holds 0s, (high, end] holds 2s, and mid scans the unknown middle.",
+    "def sort_colors(values):",
+    "    low = mid = 0",
+    "    high = len(values) - 1",
+    "    while mid <= high:",
+    "        if values[mid] == 0:",
+    "            values[low], values[mid] = values[mid], values[low]",
+    "            low += 1",
+    "            mid += 1",
+    "        elif values[mid] == 1:",
+    "            mid += 1",
+    "        else:",
+    "            values[mid], values[high] = values[high], values[mid]",
+    "            high -= 1",
+    "    return values"
+  ],
+  "family": "two-pointers",
+  "triggers": [
+    "partition an array into three regions in one pass",
+    "sort values from a tiny fixed set without a comparison sort"
+  ],
+  "prompts": [
+    "Warehouse bins are labeled 0, 1 or 2. Rearrange a line of bins so all 0s come first, then 1s, then 2s, without extra storage.",
+    "A queue of tasks has three priorities encoded as 0, 1 and 2. Reorder them in place into those three blocks."
+  ],
+  "invariant": "values[:low] are 0, values[low:mid] are 1, values[mid:high+1] are unknown, and values[high+1:] are 2.",
+  "mantra": "0 swaps forward and both pointers advance; 2 swaps back and mid stays.",
+  "pitfalls": [
+    "After swapping with high, the value that arrived at mid has not been classified yet.",
+    "The loop condition is mid <= high, because high itself may still be unknown.",
+    "This is a partition, not a general sort; more than three keys need another method."
+  ],
+  "anchors": [
+    {
+      "name": "Sort Colors",
+      "trick": "Exactly this three-pointer partition."
+    },
+    {
+      "name": "Sort Array By Parity",
+      "trick": "Two regions: swap odds to the back."
+    }
+  ],
+  "keyLineIndices": [
+    4,
+    6,
+    8,
+    12,
+    13
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "space": "O(1)"
+  },
+  "mutations": [
+    {
+      "line": 13,
+      "replacement": "            mid += 1",
+      "explanation": "Advances past the value swapped in from high, so a 0 or 1 from the back can be left in the 2s region."
+    },
+    {
+      "line": 4,
+      "replacement": "    while mid < high:",
+      "explanation": "Stops before classifying the last unknown value when mid and high meet."
+    }
+  ],
+  "test": [
+    "assert sort_colors([2, 0, 2, 1, 1, 0]) == [0, 0, 1, 1, 2, 2]",
+    "assert sort_colors([2, 0, 1]) == [0, 1, 2]",
+    "assert sort_colors([]) == []",
+    "assert sort_colors([1]) == [1]",
+    "assert sort_colors([2, 2, 2]) == [2, 2, 2]",
+    "assert sort_colors([0, 0]) == [0, 0]",
+    "assert sort_colors([1, 2, 0]) == [0, 1, 2]",
+    "from itertools import product",
+    "for length in range(0, 6):",
+    "    for combo in product((0, 1, 2), repeat=length):",
+    "        values = list(combo)",
+    "        assert sort_colors(values[:]) == sorted(values)"
+  ],
+  "order": 46
+}

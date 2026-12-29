@@ -1,0 +1,97 @@
+{
+  "id": "lld-news-feed",
+  "title": "News feed: fan-in from followed authors",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Build a home timeline by collecting posts from the viewer and everyone they follow, then sorting by time and id. This pull model fans in on read; a write-time fan-out would copy each post into follower inboxes instead.",
+  "code": [
+    "# Pull model: gather posts from the viewer and followees, then take the newest k.",
+    "class NewsFeed:",
+    "    def __init__(self):",
+    "        self.following = {}",
+    "        self.posts = {}",
+    "        self.next_id = 1",
+    "",
+    "    def follow(self, follower, followee):",
+    "        if follower != followee:",
+    "            self.following.setdefault(follower, set()).add(followee)",
+    "",
+    "    def post(self, user, text, time):",
+    "        self.posts.setdefault(user, []).append((time, self.next_id, text))",
+    "        self.next_id += 1",
+    "",
+    "    def timeline(self, user, k):",
+    "        authors = set(self.following.get(user, set()))",
+    "        authors.add(user)",
+    "        items = []",
+    "        for author in authors:",
+    "            items.extend(self.posts.get(author, []))",
+    "        items.sort(key=lambda item: (-item[0], -item[1]))",
+    "        return [text for _, _, text in items[:k]]"
+  ],
+  "family": "news-feed",
+  "triggers": [
+    "home timeline assembled from people a user follows",
+    "fan-in on read versus fan-out on write"
+  ],
+  "prompts": [
+    "A social app shows the ten newest posts from the viewer and the accounts they follow.",
+    "A team activity feed lists recent updates from the viewer and teammates they subscribed to."
+  ],
+  "invariant": "timeline includes only the viewer and current followees, ordered by time then post id, newest first.",
+  "mantra": "Collect the authors, merge their posts, sort newest first.",
+  "pitfalls": [
+    "Include the viewer's own posts; a follow set usually does not contain the viewer.",
+    "A celebrity with millions of followers makes write-time fan-out expensive; pull on read is the other tradeoff.",
+    "Sorting the merged list is fine for a demo; a heap merge of per-author lists scales better."
+  ],
+  "anchors": [
+    {
+      "name": "Design a news feed",
+      "trick": "Fan-in on read for this lesson; discuss fan-out for celebrities."
+    },
+    {
+      "name": "Design Twitter",
+      "trick": "Follow graph plus per-user post lists, then a ranked timeline."
+    }
+  ],
+  "keyLineIndices": [
+    16,
+    17,
+    21,
+    22
+  ],
+  "complexity": {
+    "time": "O(P log P) for P posts from the viewer and followees",
+    "space": "O(P)"
+  },
+  "mutations": [
+    {
+      "line": 17,
+      "replacement": "        authors.add(None)",
+      "explanation": "Drops the viewer's own posts from the timeline."
+    },
+    {
+      "line": 21,
+      "replacement": "        items.sort(key=lambda item: (item[0], item[1]))",
+      "explanation": "Oldest first, so the timeline returns the earliest posts instead of the newest."
+    }
+  ],
+  "test": [
+    "feed = NewsFeed()",
+    "feed.post('ana', 'a1', 1)",
+    "feed.post('bo', 'b1', 2)",
+    "feed.post('cy', 'c1', 3)",
+    "feed.follow('ana', 'bo')",
+    "assert feed.timeline('ana', 10) == ['b1', 'a1']",
+    "feed.follow('ana', 'cy')",
+    "feed.post('bo', 'b2', 4)",
+    "assert feed.timeline('ana', 2) == ['b2', 'c1']",
+    "assert feed.timeline('bo', 10) == ['b2', 'b1']",
+    "feed.follow('ana', 'ana')",
+    "assert 'a1' in feed.timeline('ana', 10)",
+    "assert feed.timeline('nobody', 5) == []"
+  ],
+  "order": 45
+}

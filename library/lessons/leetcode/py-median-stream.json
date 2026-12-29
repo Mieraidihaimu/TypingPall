@@ -1,0 +1,100 @@
+{
+  "id": "py-median-stream",
+  "title": "Two heaps: running median",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Median of a stream. A max-heap stores the lower half and a min-heap the upper half; rebalance so the lower half has the same size or one extra. The median is the lower top, or the average of both tops. O(log n) insert.",
+  "code": [
+    "import heapq",
+    "",
+    "# lower is a max-heap of negated values; upper is a min-heap.",
+    "class MedianFinder:",
+    "    def __init__(self):",
+    "        self.lower = []",
+    "        self.upper = []",
+    "",
+    "    def add(self, value):",
+    "        heapq.heappush(self.lower, -value)",
+    "        heapq.heappush(self.upper, -heapq.heappop(self.lower))",
+    "        if len(self.upper) > len(self.lower):",
+    "            heapq.heappush(self.lower, -heapq.heappop(self.upper))",
+    "",
+    "    def median(self):",
+    "        if not self.lower:",
+    "            return None",
+    "        if len(self.lower) > len(self.upper):",
+    "            return float(-self.lower[0])",
+    "        return (-self.lower[0] + self.upper[0]) / 2"
+  ],
+  "family": "heap",
+  "triggers": [
+    "median of a stream, or of a sliding window that needs the middle value",
+    "keep two balanced halves so the middle is available in constant time"
+  ],
+  "prompts": [
+    "Latencies arrive one by one. After each reading, report the median latency so far.",
+    "A live scoreboard must show the median score after every new submission."
+  ],
+  "invariant": "Every value in lower is <= every value in upper, and len(lower) is len(upper) or len(upper) + 1.",
+  "mantra": "Push through both heaps, then keep the lower half equal or one larger.",
+  "pitfalls": [
+    "Python heaps are min-heaps: store negatives to get a max-heap.",
+    "Always push to lower, move the lower top to upper, then rebalance; that keeps the order invariant.",
+    "An even count averages the two tops; an odd count uses the lower top."
+  ],
+  "anchors": [
+    {
+      "name": "Find Median from Data Stream",
+      "trick": "Exactly these two heaps."
+    },
+    {
+      "name": "Sliding Window Median",
+      "trick": "Same two heaps plus lazy deletion of values that left the window."
+    }
+  ],
+  "keyLineIndices": [
+    9,
+    10,
+    11,
+    12,
+    18,
+    19
+  ],
+  "complexity": {
+    "time": "O(log n) per add, O(1) per median",
+    "space": "O(n)"
+  },
+  "mutations": [
+    {
+      "line": 11,
+      "replacement": "        if len(self.upper) > len(self.lower) + 1:",
+      "explanation": "The upper heap is allowed to grow larger than the lower heap, so the median is taken from the wrong side."
+    },
+    {
+      "line": 9,
+      "replacement": "        heapq.heappush(self.lower, value)",
+      "explanation": "Stores raw values in the max-heap, so the 'largest' lower value is actually the smallest."
+    }
+  ],
+  "test": [
+    "finder = MedianFinder()",
+    "assert finder.median() is None",
+    "finder.add(1)",
+    "assert finder.median() == 1.0",
+    "finder.add(2)",
+    "assert finder.median() == 1.5",
+    "finder.add(3)",
+    "assert finder.median() == 2.0",
+    "stream = MedianFinder()",
+    "seen = []",
+    "for value in [5, 15, 1, 3, 8, 7]:",
+    "    stream.add(value)",
+    "    seen.append(value)",
+    "    ordered = sorted(seen)",
+    "    mid = len(ordered) // 2",
+    "    expected = float(ordered[mid]) if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2",
+    "    assert stream.median() == expected"
+  ],
+  "order": 48
+}

@@ -1,0 +1,107 @@
+{
+  "id": "lld-pubsub",
+  "title": "Pub/sub: deliver a topic to current subscribers",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Publish a message to every handler currently subscribed to a topic. Copy the handler list before delivery so a subscribe or unsubscribe during publish does not skip or double-call a handler.",
+  "code": [
+    "# Copy the handler list so subscribe or unsubscribe during publish is safe.",
+    "class PubSub:",
+    "    def __init__(self):",
+    "        self.topics = {}",
+    "",
+    "    def subscribe(self, topic, handler):",
+    "        self.topics.setdefault(topic, []).append(handler)",
+    "",
+    "    def unsubscribe(self, topic, handler):",
+    "        handlers = self.topics.get(topic, [])",
+    "        handlers[:] = [item for item in handlers if item is not handler]",
+    "",
+    "    def publish(self, topic, message):",
+    "        delivered = 0",
+    "        for handler in list(self.topics.get(topic, [])):",
+    "            handler(message)",
+    "            delivered += 1",
+    "        return delivered"
+  ],
+  "family": "pub-sub",
+  "triggers": [
+    "fan a message out to every listener of a topic",
+    "decouple producers from consumers with subscribe and publish"
+  ],
+  "prompts": [
+    "A chat room delivers each message to every client currently joined to that room.",
+    "A metrics agent publishes a sample, and every dashboard widget subscribed to that metric updates."
+  ],
+  "invariant": "publish calls exactly the handlers that were subscribed to that topic at the start of delivery.",
+  "mantra": "Snapshot the subscribers, then deliver.",
+  "pitfalls": [
+    "Iterating the live list while a handler unsubscribes can skip the next handler.",
+    "Identity (`is`) removes one specific handler; equality would drop every equal callback.",
+    "This in-process bus does not persist messages or retry a failing handler."
+  ],
+  "anchors": [
+    {
+      "name": "Design a message queue",
+      "trick": "Topics plus subscriber lists; persistence is a later step."
+    },
+    {
+      "name": "Design Facebook news feed",
+      "trick": "Fan-out is publish to follower inboxes; this bus is the in-process version."
+    }
+  ],
+  "keyLineIndices": [
+    6,
+    10,
+    14,
+    15
+  ],
+  "complexity": {
+    "time": "O(subscribers) per publish",
+    "space": "O(total subscriptions)"
+  },
+  "mutations": [
+    {
+      "line": 14,
+      "replacement": "        for handler in self.topics.get(topic, []):",
+      "explanation": "Iterates the live list, so a handler that unsubscribes during publish can skip the next subscriber."
+    },
+    {
+      "line": 10,
+      "replacement": "        handlers[:] = [item for item in handlers if item != handler]",
+      "explanation": "Uses equality instead of identity; two handlers that compare equal would both be removed."
+    }
+  ],
+  "test": [
+    "bus = PubSub()",
+    "seen = []",
+    "def first(message):",
+    "    seen.append(('first', message))",
+    "    bus.unsubscribe('news', second)",
+    "def second(message):",
+    "    seen.append(('second', message))",
+    "bus.subscribe('news', first)",
+    "bus.subscribe('news', second)",
+    "assert bus.publish('news', 'hello') == 2",
+    "assert seen == [('first', 'hello'), ('second', 'hello')]",
+    "assert bus.publish('news', 'again') == 1",
+    "assert seen[-1] == ('first', 'again')",
+    "assert bus.publish('empty', 'x') == 0",
+    "class Handler:",
+    "    def __init__(self, name):",
+    "        self.name = name",
+    "        self.got = []",
+    "    def __call__(self, message):",
+    "        self.got.append(message)",
+    "    def __eq__(self, other):",
+    "        return isinstance(other, Handler)",
+    "left, right = Handler('a'), Handler('b')",
+    "bus.subscribe('eq', left)",
+    "bus.subscribe('eq', right)",
+    "bus.unsubscribe('eq', left)",
+    "assert bus.publish('eq', 'z') == 1",
+    "assert right.got == ['z'] and left.got == []"
+  ],
+  "order": 42
+}

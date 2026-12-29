@@ -1,0 +1,116 @@
+{
+  "id": "lld-consistent-hash",
+  "title": "Consistent hashing: a ring of virtual nodes",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Map keys to nodes on a hash ring so adding or removing a node remaps only nearby keys. Each node owns several virtual points; a key walks clockwise to the next point. Lookups use binary search on the sorted ring.",
+  "code": [
+    "import bisect",
+    "import hashlib",
+    "",
+    "# Each node owns several virtual points on a circular hash ring.",
+    "class HashRing:",
+    "    def __init__(self, replicas=3):",
+    "        self.replicas = replicas",
+    "        self.ring = []",
+    "        self.nodes = {}",
+    "",
+    "    def _hash(self, text):",
+    "        digest = hashlib.md5(text.encode()).hexdigest()",
+    "        return int(digest, 16)",
+    "",
+    "    def add(self, node):",
+    "        for replica in range(self.replicas):",
+    "            point = self._hash(f'{node}:{replica}')",
+    "            if point not in self.nodes:",
+    "                bisect.insort(self.ring, point)",
+    "                self.nodes[point] = node",
+    "",
+    "    def remove(self, node):",
+    "        for replica in range(self.replicas):",
+    "            point = self._hash(f'{node}:{replica}')",
+    "            if self.nodes.get(point) == node:",
+    "                self.ring.remove(point)",
+    "                del self.nodes[point]",
+    "",
+    "    def get(self, key):",
+    "        if not self.ring:",
+    "            return None",
+    "        point = self._hash(key)",
+    "        index = bisect.bisect_left(self.ring, point)",
+    "        if index == len(self.ring):",
+    "            index = 0",
+    "        return self.nodes[self.ring[index]]"
+  ],
+  "family": "consistent-hashing",
+  "triggers": [
+    "assign keys to servers so adding a server moves only a fraction of keys",
+    "shard a cache or store without hashing modulo the current node count"
+  ],
+  "prompts": [
+    "A cache cluster adds a machine. Only the keys that now belong to the new machine should move; the rest stay put.",
+    "Design a shard map for session storage that can lose a node without reshuffling every session."
+  ],
+  "invariant": "ring is sorted, every point in ring maps to a live node, and get walks clockwise, wrapping from the last point to the first.",
+  "mantra": "Hash the key, walk clockwise, wrap at the end of the ring.",
+  "pitfalls": [
+    "Hashing modulo the node count remaps almost every key when the count changes.",
+    "One point per node leaves an uneven ring; virtual replicas spread the load.",
+    "bisect_left finds the first point >= the key hash; past the last point, wrap to index 0.",
+    "MD5 here is only a stable demo hash, not a security choice."
+  ],
+  "anchors": [
+    {
+      "name": "Design a distributed cache",
+      "trick": "Consistent hashing plus virtual nodes to place keys."
+    },
+    {
+      "name": "Design a load balancer with sticky shards",
+      "trick": "The ring picks the owner; health checks still skip a dead owner."
+    }
+  ],
+  "keyLineIndices": [
+    16,
+    18,
+    32,
+    33,
+    34
+  ],
+  "complexity": {
+    "time": "O(log(N * R)) lookup for N nodes and R replicas",
+    "space": "O(N * R)"
+  },
+  "mutations": [
+    {
+      "line": 32,
+      "replacement": "        index = 0",
+      "explanation": "Ignores the key hash and always returns the first ring point, so every key maps to one node."
+    },
+    {
+      "line": 34,
+      "replacement": "            return None",
+      "explanation": "A key past the last ring point returns no owner instead of wrapping to the first point."
+    }
+  ],
+  "test": [
+    "ring = HashRing(replicas=5)",
+    "assert ring.get('user-1') is None",
+    "ring.add('alpha')",
+    "ring.add('beta')",
+    "ring.add('gamma')",
+    "owners = {key: ring.get(key) for key in [f'k{i}' for i in range(40)]}",
+    "assert set(owners.values()) <= {'alpha', 'beta', 'gamma'}",
+    "assert len(set(owners.values())) >= 2",
+    "assert None not in owners.values()",
+    "ring.add('delta')",
+    "moved = [key for key, node in owners.items() if ring.get(key) != node]",
+    "assert all(ring.get(key) == 'delta' for key in moved)",
+    "ring.remove('delta')",
+    "assert all(ring.get(key) == owners[key] for key in owners)",
+    "assert ring.get('k0') == ring.get('k0')",
+    "wrap_key = next(f'wrap-{i}' for i in range(10000) if ring._hash(f'wrap-{i}') > ring.ring[-1])",
+    "assert ring.get(wrap_key) == ring.nodes[ring.ring[0]]"
+  ],
+  "order": 40
+}

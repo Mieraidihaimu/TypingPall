@@ -1,0 +1,101 @@
+{
+  "id": "lld-url-shortener",
+  "title": "URL shortener: encode a counter as a short key",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Issue a short code for each distinct URL by encoding a monotonic id in base 62. The same URL always returns the same code; resolving an unknown code returns None.",
+  "code": [
+    "# A monotonic id encoded in base 62 is short, unique, and reversible.",
+    "class UrlShortener:",
+    "    alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'",
+    "",
+    "    def __init__(self):",
+    "        self.next_id = 1",
+    "        self.by_code = {}",
+    "        self.by_url = {}",
+    "",
+    "    def encode(self, number):",
+    "        chars = []",
+    "        while number:",
+    "            number, remainder = divmod(number, 62)",
+    "            chars.append(self.alphabet[remainder])",
+    "        return ''.join(reversed(chars))",
+    "",
+    "    def shorten(self, url):",
+    "        if url in self.by_url:",
+    "            return self.by_url[url]",
+    "        code = self.encode(self.next_id)",
+    "        self.next_id += 1",
+    "        self.by_code[code] = url",
+    "        self.by_url[url] = code",
+    "        return code",
+    "",
+    "    def resolve(self, code):",
+    "        return self.by_code.get(code)"
+  ],
+  "family": "url-shortener",
+  "triggers": [
+    "map a long URL to a short unique key and resolve the key later",
+    "encode a numeric id into a compact alphabet"
+  ],
+  "prompts": [
+    "A sharing service turns a long article URL into a short code and later redirects that code to the original URL.",
+    "The same long URL submitted twice should keep the same short code instead of minting a second one."
+  ],
+  "invariant": "by_url and by_code are inverses for every issued pair, and next_id is larger than every id already encoded.",
+  "mantra": "Reuse the code for a known URL; otherwise encode the next id.",
+  "pitfalls": [
+    "Hashing the URL can collide; a counter does not.",
+    "Store both directions so shorten can reuse a code and resolve can find the URL.",
+    "A production service still needs collision handling if it ever switches to hashes, plus expiry and abuse limits."
+  ],
+  "anchors": [
+    {
+      "name": "Design TinyURL",
+      "trick": "Counter plus base-62 encoding, with maps in both directions."
+    },
+    {
+      "name": "Encode and Decode TinyURL",
+      "trick": "The codec is the core of the service."
+    }
+  ],
+  "keyLineIndices": [
+    11,
+    12,
+    17,
+    19,
+    21
+  ],
+  "complexity": {
+    "time": "O(log id) to encode, O(1) expected lookup",
+    "space": "O(number of stored URLs)"
+  },
+  "mutations": [
+    {
+      "line": 17,
+      "replacement": "        if url in self.by_code:",
+      "explanation": "Looks up the long URL in the code map, so a repeat submission mints a second code."
+    },
+    {
+      "line": 12,
+      "replacement": "            number, remainder = divmod(number, 10)",
+      "explanation": "Encodes in base 10 while indexing a 62-character alphabet, so codes are longer and the mapping no longer matches the intended codec."
+    }
+  ],
+  "test": [
+    "shortener = UrlShortener()",
+    "first = shortener.shorten('https://example.com/a')",
+    "second = shortener.shorten('https://example.com/b')",
+    "assert first != second",
+    "assert shortener.shorten('https://example.com/a') == first",
+    "assert shortener.resolve(first) == 'https://example.com/a'",
+    "assert shortener.resolve(second) == 'https://example.com/b'",
+    "assert shortener.resolve('missing') is None",
+    "assert shortener.encode(1) == '1'",
+    "assert shortener.encode(62) == '10'",
+    "codes = {shortener.shorten(f'https://example.com/{i}') for i in range(70)}",
+    "assert len(codes) == 70"
+  ],
+  "order": 41
+}

@@ -1,0 +1,82 @@
+{
+  "id": "py-lcs",
+  "title": "2D DP: longest common subsequence",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Length of the longest subsequence shared by two strings. table[i][j] is the LCS of the first i and first j characters: match takes the diagonal plus one, otherwise the better of dropping one character. O(mn) time and space.",
+  "code": [
+    "# table[i][j] is the LCS length of first[:i] and second[:j].",
+    "def longest_common(first, second):",
+    "    rows, cols = len(first), len(second)",
+    "    table = [[0] * (cols + 1) for _ in range(rows + 1)]",
+    "    for i in range(1, rows + 1):",
+    "        for j in range(1, cols + 1):",
+    "            if first[i - 1] == second[j - 1]:",
+    "                table[i][j] = table[i - 1][j - 1] + 1",
+    "            else:",
+    "                table[i][j] = max(table[i - 1][j], table[i][j - 1])",
+    "    return table[rows][cols]"
+  ],
+  "family": "dynamic-programming",
+  "triggers": [
+    "longest shared subsequence, or edit distance, between two sequences",
+    "a choice at each pair of prefixes: match, skip left, or skip right"
+  ],
+  "prompts": [
+    "Two draft manuscripts share sentences in the same order but not necessarily next to each other. How long is the longest shared sequence of sentences?",
+    "Compare two DNA strings and report the length of the longest chain of bases that appears in both, preserving order."
+  ],
+  "invariant": "After filling row i, table[i][j] is the LCS length of first[:i] and second[:j].",
+  "mantra": "Match: diagonal plus one. Miss: best of dropping either character.",
+  "pitfalls": [
+    "The table is (len+1) by (len+1); index i reads first[i-1].",
+    "A subsequence keeps order but may skip characters; a substring may not skip.",
+    "Reconstructing the sequence walks from table[rows][cols] back to the origin."
+  ],
+  "anchors": [
+    {
+      "name": "Longest Common Subsequence",
+      "trick": "Exactly this."
+    },
+    {
+      "name": "Edit Distance",
+      "trick": "Same table shape; a miss takes 1 + min(insert, delete, replace)."
+    },
+    {
+      "name": "Delete Operation for Two Strings",
+      "trick": "Minimum deletions is len(a) + len(b) - 2 * LCS."
+    }
+  ],
+  "keyLineIndices": [
+    3,
+    6,
+    7,
+    9
+  ],
+  "complexity": {
+    "time": "O(mn)",
+    "space": "O(mn)"
+  },
+  "mutations": [
+    {
+      "line": 7,
+      "replacement": "                table[i][j] = table[i - 1][j - 1]",
+      "explanation": "A matching pair never increases the length, so every LCS is reported as 0."
+    },
+    {
+      "line": 9,
+      "replacement": "                table[i][j] = table[i - 1][j - 1]",
+      "explanation": "A mismatch copies the diagonal and ignores a match that used only one of the two prefixes."
+    }
+  ],
+  "test": [
+    "assert longest_common('abcde', 'ace') == 3",
+    "assert longest_common('abc', 'abc') == 3",
+    "assert longest_common('abc', 'def') == 0",
+    "assert longest_common('', 'abc') == 0",
+    "assert longest_common('ezupkr', 'ubmrapg') == 2",
+    "assert longest_common('aaaa', 'aa') == 2"
+  ],
+  "order": 41
+}

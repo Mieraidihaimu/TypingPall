@@ -1,0 +1,84 @@
+{
+  "id": "py-lis",
+  "title": "Longest increasing subsequence",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Length of the longest strictly increasing subsequence. tails[k] is the smallest tail of any increasing subsequence of length k+1; each value replaces the first tail that is not smaller. O(n log n).",
+  "code": [
+    "import bisect",
+    "",
+    "# tails[k] is the smallest tail of an increasing run of length k + 1.",
+    "def lis_length(values):",
+    "    tails = []",
+    "    for value in values:",
+    "        index = bisect.bisect_left(tails, value)",
+    "        if index == len(tails):",
+    "            tails.append(value)",
+    "        else:",
+    "            tails[index] = value",
+    "    return len(tails)"
+  ],
+  "family": "dynamic-programming",
+  "triggers": [
+    "longest strictly increasing subsequence, not necessarily contiguous",
+    "patience sorting or replacing the first tail that a new value can improve"
+  ],
+  "prompts": [
+    "A hiker records elevations in order. What is the longest sequence of later points that each sit strictly higher than the previous chosen point?",
+    "A playlist of tempos should keep a subsequence that always speeds up. How long can that subsequence be?"
+  ],
+  "invariant": "tails is strictly increasing, and len(tails) is the length of the longest increasing subsequence in the prefix so far.",
+  "mantra": "Replace the first tail that is not smaller; append only when the value beats every tail.",
+  "pitfalls": [
+    "bisect_left keeps the subsequence strict; bisect_right would allow equals.",
+    "tails is not itself the subsequence; it only stores the best tails.",
+    "An O(n^2) DP that stores the best length ending at each index is easier to reconstruct."
+  ],
+  "anchors": [
+    {
+      "name": "Longest Increasing Subsequence",
+      "trick": "Exactly this patience-sorting scan."
+    },
+    {
+      "name": "Russian Doll Envelopes",
+      "trick": "Sort by width, then LIS on height with care for equal widths."
+    },
+    {
+      "name": "Number of Longest Increasing Subsequence",
+      "trick": "Need counts as well as lengths; the tails array is not enough."
+    }
+  ],
+  "keyLineIndices": [
+    6,
+    7,
+    8,
+    10
+  ],
+  "complexity": {
+    "time": "O(n log n)",
+    "space": "O(n)"
+  },
+  "mutations": [
+    {
+      "line": 6,
+      "replacement": "        index = bisect.bisect_right(tails, value)",
+      "explanation": "Equals are treated as increasing, so [2, 2, 2] reports 3 instead of 1."
+    },
+    {
+      "line": 10,
+      "replacement": "            tails[index] = tails[index]",
+      "explanation": "A smaller tail is never written, so later values cannot extend a cheaper run."
+    }
+  ],
+  "test": [
+    "assert lis_length([10, 9, 2, 5, 3, 7, 101, 18]) == 4",
+    "assert lis_length([0, 1, 0, 3, 2, 3]) == 4",
+    "assert lis_length([7, 7, 7, 7]) == 1",
+    "assert lis_length([]) == 0",
+    "assert lis_length([1, 2, 3]) == 3",
+    "assert lis_length([3, 2, 1]) == 1",
+    "assert lis_length([2, 2, 2]) == 1"
+  ],
+  "order": 42
+}

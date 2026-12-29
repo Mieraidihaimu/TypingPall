@@ -1,0 +1,90 @@
+{
+  "id": "py-word-ladder",
+  "title": "Word ladder: BFS on one-letter edits",
+  "category": "Python interview patterns",
+  "track": "leetcode",
+  "language": "python",
+  "summary": "Shortest chain from begin to end that changes one letter at a time and stays inside a word list. BFS on the implicit graph; remove a word when it is queued so it is never expanded twice. The returned length counts both ends. O(N L * 26).",
+  "code": [
+    "from collections import deque",
+    "",
+    "# Each edge changes one letter; BFS finds the shortest chain.",
+    "def ladder_length(begin, end, words):",
+    "    remaining = set(words)",
+    "    if end not in remaining:",
+    "        return 0",
+    "    queue = deque([(begin, 1)])",
+    "    remaining.discard(begin)",
+    "    while queue:",
+    "        word, dist = queue.popleft()",
+    "        if word == end:",
+    "            return dist",
+    "        for i in range(len(word)):",
+    "            for code in range(26):",
+    "                nxt = word[:i] + chr(ord('a') + code) + word[i + 1:]",
+    "                if nxt in remaining:",
+    "                    remaining.remove(nxt)",
+    "                    queue.append((nxt, dist + 1))",
+    "    return 0"
+  ],
+  "family": "bfs",
+  "triggers": [
+    "shortest transformation sequence with a one-step edit rule",
+    "implicit graph: neighbors are generated, not stored"
+  ],
+  "prompts": [
+    "A word game changes one letter per move and every intermediate string must be a dictionary word. How many words are in the shortest path from start to finish, counting both?",
+    "A lock opens by changing one character at a time, and only listed combinations are legal. Find the fewest combinations in a successful opening sequence."
+  ],
+  "invariant": "Every queued word was reached by a shortest chain from begin, and remaining holds words that have not yet been queued.",
+  "mantra": "BFS the one-letter neighbors; delete a word when you queue it.",
+  "pitfalls": [
+    "If end is missing from the word list, the answer is 0 even when begin equals end in some variants; this lesson requires end in the list.",
+    "Remove a word when enqueueing, not when dequeueing, or the same word is queued many times.",
+    "The returned length counts begin and end; some statements ask for the number of transformations instead."
+  ],
+  "anchors": [
+    {
+      "name": "Word Ladder",
+      "trick": "Exactly this BFS; the answer is the number of words in the chain."
+    },
+    {
+      "name": "Word Ladder II",
+      "trick": "Keep parents during BFS, then reconstruct every shortest path."
+    },
+    {
+      "name": "Open the Lock",
+      "trick": "Same BFS; each wheel has two neighbors instead of 26 letters."
+    }
+  ],
+  "keyLineIndices": [
+    7,
+    11,
+    16,
+    17
+  ],
+  "complexity": {
+    "time": "O(N * L * 26) for N words of length L",
+    "space": "O(N)"
+  },
+  "mutations": [
+    {
+      "line": 18,
+      "replacement": "                    queue.append((nxt, dist))",
+      "explanation": "The next word keeps the current distance, so the returned chain length is too short."
+    },
+    {
+      "line": 5,
+      "replacement": "    if end in remaining:",
+      "explanation": "Returns 0 when the end word is present and continues when it is missing, inverting the guard."
+    }
+  ],
+  "test": [
+    "assert ladder_length('hit', 'cog', ['hot', 'dot', 'dog', 'lot', 'log', 'cog']) == 5",
+    "assert ladder_length('hit', 'cog', ['hot', 'dot', 'dog', 'lot', 'log']) == 0",
+    "assert ladder_length('a', 'c', ['a', 'b', 'c']) == 2",
+    "assert ladder_length('hot', 'dog', ['hot', 'dog']) == 0",
+    "assert ladder_length('lost', 'cost', ['most', 'cost', 'lost']) == 2"
+  ],
+  "order": 47
+}

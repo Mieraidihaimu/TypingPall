@@ -1,0 +1,91 @@
+{
+  "id": "lld-delayed-tasks",
+  "title": "Delayed tasks: a min-heap of due times",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Schedule tasks to run at a future time. A min-heap keyed by due time and a sequence number pops every task whose time has arrived, in due-time order, with earlier inserts winning ties.",
+  "code": [
+    "import heapq",
+    "",
+    "# The heap root is the next task to become due.",
+    "class DelayedQueue:",
+    "    def __init__(self):",
+    "        self.heap = []",
+    "        self.sequence = 0",
+    "",
+    "    def schedule(self, run_at, task):",
+    "        heapq.heappush(self.heap, (run_at, self.sequence, task))",
+    "        self.sequence += 1",
+    "",
+    "    def due(self, now):",
+    "        ready = []",
+    "        while self.heap and self.heap[0][0] <= now:",
+    "            _, _, task = heapq.heappop(self.heap)",
+    "            ready.append(task)",
+    "        return ready"
+  ],
+  "family": "delayed-queue",
+  "triggers": [
+    "run work at a future timestamp, or after a delay",
+    "a timer, retry backoff or scheduled job queue"
+  ],
+  "prompts": [
+    "A mailer schedules reminders for later today. When the clock advances, it must send every reminder whose time has arrived, earliest first.",
+    "A retry worker parks a failed job for 30 seconds and later drains every job that is due."
+  ],
+  "invariant": "heap[0] is the not-yet-due task with the smallest run_at, and equal times keep insertion order through the sequence number.",
+  "mantra": "Push (time, sequence, task); pop while the root is due.",
+  "pitfalls": [
+    "Without the sequence number, two tasks due at the same time compare their payloads and may raise.",
+    "due must keep popping while the root is due; one pop leaves later due tasks behind.",
+    "This in-memory heap does not survive a restart."
+  ],
+  "anchors": [
+    {
+      "name": "Design a job scheduler",
+      "trick": "Min-heap of due times plus a drain of everything ready now."
+    },
+    {
+      "name": "Design Hit Counter",
+      "trick": "A related time-ordered structure, but it counts events instead of running tasks."
+    }
+  ],
+  "keyLineIndices": [
+    9,
+    10,
+    14,
+    15
+  ],
+  "complexity": {
+    "time": "O(log n) schedule, O(k log n) to drain k due tasks",
+    "space": "O(n)"
+  },
+  "mutations": [
+    {
+      "line": 9,
+      "replacement": "        heapq.heappush(self.heap, (run_at, task))",
+      "explanation": "Drops the sequence tie-break, so two tasks due at the same time compare payloads and can raise TypeError."
+    },
+    {
+      "line": 14,
+      "replacement": "        while self.heap and self.heap[0][0] < now:",
+      "explanation": "A task due exactly at now stays queued, so a timer that fires on the due instant misses it."
+    }
+  ],
+  "test": [
+    "queue = DelayedQueue()",
+    "queue.schedule(5, 'later')",
+    "queue.schedule(2, 'soon')",
+    "queue.schedule(2, 'also-soon')",
+    "assert queue.due(1) == []",
+    "assert queue.due(2) == ['soon', 'also-soon']",
+    "assert queue.due(4) == []",
+    "assert queue.due(5) == ['later']",
+    "assert queue.due(9) == []",
+    "queue.schedule(1, {'id': 1})",
+    "queue.schedule(1, {'id': 2})",
+    "assert queue.due(1) == [{'id': 1}, {'id': 2}]"
+  ],
+  "order": 48
+}

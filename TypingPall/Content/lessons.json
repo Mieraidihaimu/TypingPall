@@ -2355,6 +2355,799 @@
     ]
   },
   {
+    "id": "py-dijkstra",
+    "title": "Dijkstra: shortest path with a heap",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Shortest distances from one start on a graph with nonnegative weights. Pop the cheapest unsettled node; skip a stale heap entry whose cost is no longer the recorded distance. O((V + E) log V).",
+    "code": "import heapq\n\n# Nonnegative weights: once a node is popped at its best cost, that cost is final.\ndef shortest_paths(graph, start):\n    dist = {start: 0}\n    heap = [(0, start)]\n    while heap:\n        cost, node = heapq.heappop(heap)\n        if cost != dist[node]:\n            continue\n        for neighbor, weight in graph.get(node, []):\n            candidate = cost + weight\n            if candidate < dist.get(neighbor, float('inf')):\n                dist[neighbor] = candidate\n                heapq.heappush(heap, (candidate, neighbor))\n    return dist",
+    "family": "shortest-path",
+    "triggers": [
+      "shortest path or cheapest route with nonnegative edge weights",
+      "a grid or graph where BFS hop-count is not the cost you care about"
+    ],
+    "prompts": [
+      "A courier pays a different toll on each road. Find the cheapest cost from the depot to every reachable stop.",
+      "A game map has tiles with travel times. Report the fastest time from the spawn tile to every tile that can be reached."
+    ],
+    "invariant": "When a node is popped with cost equal to dist[node], dist[node] is the shortest distance from start; later pops of that node are stale.",
+    "mantra": "Pop the cheapest unsettled node; relax its edges; ignore stale heap entries.",
+    "pitfalls": [
+      "Negative weights break the 'first pop is final' rule; use Bellman-Ford instead.",
+      "Without the stale-entry check, an outdated cheaper-looking cost can re-expand a node.",
+      "graph.get(node, []) treats a missing adjacency list as a sink with no outgoing edges.",
+      "BFS is enough only when every edge costs the same."
+    ],
+    "anchors": [
+      {
+        "name": "Network Delay Time",
+        "trick": "Dijkstra from the source; the answer is the max finite distance, or -1."
+      },
+      {
+        "name": "Path with Minimum Effort",
+        "trick": "Cost of a path is the max edge on it; Dijkstra still applies."
+      },
+      {
+        "name": "Cheapest Flights Within K Stops",
+        "trick": "Stop count is a second dimension; plain Dijkstra is not enough."
+      }
+    ],
+    "keyLineIndices": [
+      7,
+      8,
+      12,
+      13
+    ],
+    "complexity": {
+      "time": "O((V + E) log V)",
+      "space": "O(V + E)"
+    },
+    "mutations": [
+      {
+        "line": 13,
+        "replacement": "                dist[neighbor] = cost",
+        "explanation": "Records the cost to the current node and ignores the edge weight, so every reachable neighbor looks as cheap as the node that reached it."
+      },
+      {
+        "line": 12,
+        "replacement": "            if candidate < dist.get(neighbor, 0):",
+        "explanation": "Unvisited neighbors default to 0, so a positive-weight edge never looks cheaper and the search never leaves the start."
+      }
+    ],
+    "test": [
+      "graph = {",
+      "    'a': [('b', 4), ('c', 1)],",
+      "    'c': [('b', 2), ('d', 5)],",
+      "    'b': [('d', 1)],",
+      "    'd': [],",
+      "}",
+      "assert shortest_paths(graph, 'a') == {'a': 0, 'c': 1, 'b': 3, 'd': 4}",
+      "assert shortest_paths({'x': []}, 'x') == {'x': 0}",
+      "assert shortest_paths({'s': [('t', 0)], 't': []}, 's') == {'s': 0, 't': 0}",
+      "wide = {0: [(1, 10), (2, 1)], 2: [(1, 1)], 1: []}",
+      "assert shortest_paths(wide, 0)[1] == 2"
+    ]
+  },
+  {
+    "id": "py-kadane",
+    "title": "Kadane: best contiguous sum",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Largest sum of a nonempty contiguous subarray. At each value, either start a new run or extend the previous run; keep the best run seen. O(n) time, O(1) space.",
+    "code": "# Empty input has no contiguous subarray.\ndef max_subarray(values):\n    if not values:\n        return None\n    best = current = values[0]\n    for value in values[1:]:\n        current = max(value, current + value)\n        best = max(best, current)\n    return best",
+    "family": "kadane",
+    "triggers": [
+      "maximum or minimum sum of a contiguous subarray",
+      "best running stretch that may restart after a negative prefix"
+    ],
+    "prompts": [
+      "A trader records daily profit and loss. Find the contiguous stretch of days with the highest total.",
+      "A sensor logs signed drift each minute. Report the contiguous window whose readings add to the largest total."
+    ],
+    "invariant": "After each value, current is the best sum of a subarray that ends at that value, and best is the best sum of any subarray seen so far.",
+    "mantra": "Extend the run, or start over at this value; keep the best.",
+    "pitfalls": [
+      "Initialize from values[0], not 0: an all-negative array still has a best nonempty subarray.",
+      "current + value can be worse than value alone when current is negative.",
+      "This finds a sum, not the longest subarray; length needs a different scan."
+    ],
+    "anchors": [
+      {
+        "name": "Maximum Subarray",
+        "trick": "Exactly this."
+      },
+      {
+        "name": "Maximum Sum Circular Subarray",
+        "trick": "Best of Kadane and total minus the minimum subarray, unless every value is negative."
+      },
+      {
+        "name": "Maximum Product Subarray",
+        "trick": "Track both the max and min product ending here, because a negative flips them."
+      }
+    ],
+    "keyLineIndices": [
+      4,
+      6,
+      7
+    ],
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "mutations": [
+      {
+        "line": 4,
+        "replacement": "    best = current = 0",
+        "explanation": "Starting from 0 reports 0 for an all-negative array instead of the least-negative value."
+      },
+      {
+        "line": 6,
+        "replacement": "        current = current + value",
+        "explanation": "Never restarts, so a negative prefix keeps dragging the run down."
+      }
+    ],
+    "test": [
+      "assert max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6",
+      "assert max_subarray([1]) == 1",
+      "assert max_subarray([-3, -1, -2]) == -1",
+      "assert max_subarray([]) is None",
+      "assert max_subarray([5, -1, 5]) == 9",
+      "from itertools import combinations",
+      "values = [3, -4, 2, 2, -1]",
+      "best = max(sum(values[i:j]) for i, j in combinations(range(len(values) + 1), 2))",
+      "assert max_subarray(values) == best"
+    ]
+  },
+  {
+    "id": "py-rotated-search",
+    "title": "Binary search: rotated sorted array",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Find a target in an array of distinct values that was sorted and then rotated. At every mid, one side of the cut is still sorted; decide whether the target lies in that sorted half. O(log n).",
+    "code": "# One half of a rotated sorted array of distinct values is always sorted.\ndef search_rotated(values, target):\n    left, right = 0, len(values) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if values[mid] == target:\n            return mid\n        if values[left] <= values[mid]:\n            if values[left] <= target < values[mid]:\n                right = mid - 1\n            else:\n                left = mid + 1\n        else:\n            if values[mid] < target <= values[right]:\n                left = mid + 1\n            else:\n                right = mid - 1\n    return -1",
+    "family": "binary-search",
+    "triggers": [
+      "search a sorted array that was rotated at an unknown pivot",
+      "find a value, or the minimum, after a cyclic shift of a sorted sequence"
+    ],
+    "prompts": [
+      "A circular log buffer stores timestamps in order, then wraps. Find the index of a given timestamp.",
+      "Version numbers were sorted, then the list was rotated so the newest release sits at an unknown index. Locate a requested version."
+    ],
+    "invariant": "If the target is present, it stays inside [left, right]; at each mid, either [left, mid] or [mid, right] is sorted.",
+    "mantra": "Find the sorted half; keep the target only if it lies inside that half.",
+    "pitfalls": [
+      "Use <= when comparing values[left] and values[mid] so a two-element window still counts as sorted.",
+      "The target test on the sorted half is half-open on the mid side: the mid itself was already checked.",
+      "Duplicates break the 'one half is sorted' test; shrink both ends when values[left] == values[mid] == values[right]."
+    ],
+    "anchors": [
+      {
+        "name": "Search in Rotated Sorted Array",
+        "trick": "Exactly this, for distinct values."
+      },
+      {
+        "name": "Find Minimum in Rotated Sorted Array",
+        "trick": "Drop the target test; move toward the unsorted side."
+      },
+      {
+        "name": "Search in Rotated Sorted Array II",
+        "trick": "Duplicates: when ends and mid are equal, shrink left and right by one."
+      }
+    ],
+    "keyLineIndices": [
+      7,
+      8,
+      13
+    ],
+    "complexity": {
+      "time": "O(log n)",
+      "space": "O(1)"
+    },
+    "mutations": [
+      {
+        "line": 7,
+        "replacement": "        if values[left] < values[mid]:",
+        "explanation": "A two-element window with left == mid is treated as unsorted, so the search can walk the wrong half."
+      },
+      {
+        "line": 7,
+        "replacement": "        if values[left] >= values[mid]:",
+        "explanation": "Treats the left half as sorted only when it is not, so the search discards the half that still holds the target."
+      }
+    ],
+    "test": [
+      "assert search_rotated([4, 5, 6, 7, 0, 1, 2], 0) == 4",
+      "assert search_rotated([4, 5, 6, 7, 0, 1, 2], 3) == -1",
+      "assert search_rotated([1], 1) == 0",
+      "assert search_rotated([1], 0) == -1",
+      "assert search_rotated([3, 1], 1) == 1",
+      "assert search_rotated([5, 1, 3], 5) == 0",
+      "assert search_rotated([], 1) == -1",
+      "base = [0, 1, 2, 4, 5, 6, 7]",
+      "for pivot in range(len(base)):",
+      "    rotated = base[pivot:] + base[:pivot]",
+      "    for target in range(-1, 9):",
+      "        expected = rotated.index(target) if target in rotated else -1",
+      "        assert search_rotated(rotated, target) == expected, (rotated, target)"
+    ]
+  },
+  {
+    "id": "py-lcs",
+    "title": "2D DP: longest common subsequence",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Length of the longest subsequence shared by two strings. table[i][j] is the LCS of the first i and first j characters: match takes the diagonal plus one, otherwise the better of dropping one character. O(mn) time and space.",
+    "code": "# table[i][j] is the LCS length of first[:i] and second[:j].\ndef longest_common(first, second):\n    rows, cols = len(first), len(second)\n    table = [[0] * (cols + 1) for _ in range(rows + 1)]\n    for i in range(1, rows + 1):\n        for j in range(1, cols + 1):\n            if first[i - 1] == second[j - 1]:\n                table[i][j] = table[i - 1][j - 1] + 1\n            else:\n                table[i][j] = max(table[i - 1][j], table[i][j - 1])\n    return table[rows][cols]",
+    "family": "dynamic-programming",
+    "triggers": [
+      "longest shared subsequence, or edit distance, between two sequences",
+      "a choice at each pair of prefixes: match, skip left, or skip right"
+    ],
+    "prompts": [
+      "Two draft manuscripts share sentences in the same order but not necessarily next to each other. How long is the longest shared sequence of sentences?",
+      "Compare two DNA strings and report the length of the longest chain of bases that appears in both, preserving order."
+    ],
+    "invariant": "After filling row i, table[i][j] is the LCS length of first[:i] and second[:j].",
+    "mantra": "Match: diagonal plus one. Miss: best of dropping either character.",
+    "pitfalls": [
+      "The table is (len+1) by (len+1); index i reads first[i-1].",
+      "A subsequence keeps order but may skip characters; a substring may not skip.",
+      "Reconstructing the sequence walks from table[rows][cols] back to the origin."
+    ],
+    "anchors": [
+      {
+        "name": "Longest Common Subsequence",
+        "trick": "Exactly this."
+      },
+      {
+        "name": "Edit Distance",
+        "trick": "Same table shape; a miss takes 1 + min(insert, delete, replace)."
+      },
+      {
+        "name": "Delete Operation for Two Strings",
+        "trick": "Minimum deletions is len(a) + len(b) - 2 * LCS."
+      }
+    ],
+    "keyLineIndices": [
+      3,
+      6,
+      7,
+      9
+    ],
+    "complexity": {
+      "time": "O(mn)",
+      "space": "O(mn)"
+    },
+    "mutations": [
+      {
+        "line": 7,
+        "replacement": "                table[i][j] = table[i - 1][j - 1]",
+        "explanation": "A matching pair never increases the length, so every LCS is reported as 0."
+      },
+      {
+        "line": 9,
+        "replacement": "                table[i][j] = table[i - 1][j - 1]",
+        "explanation": "A mismatch copies the diagonal and ignores a match that used only one of the two prefixes."
+      }
+    ],
+    "test": [
+      "assert longest_common('abcde', 'ace') == 3",
+      "assert longest_common('abc', 'abc') == 3",
+      "assert longest_common('abc', 'def') == 0",
+      "assert longest_common('', 'abc') == 0",
+      "assert longest_common('ezupkr', 'ubmrapg') == 2",
+      "assert longest_common('aaaa', 'aa') == 2"
+    ]
+  },
+  {
+    "id": "py-lis",
+    "title": "Longest increasing subsequence",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Length of the longest strictly increasing subsequence. tails[k] is the smallest tail of any increasing subsequence of length k+1; each value replaces the first tail that is not smaller. O(n log n).",
+    "code": "import bisect\n\n# tails[k] is the smallest tail of an increasing run of length k + 1.\ndef lis_length(values):\n    tails = []\n    for value in values:\n        index = bisect.bisect_left(tails, value)\n        if index == len(tails):\n            tails.append(value)\n        else:\n            tails[index] = value\n    return len(tails)",
+    "family": "dynamic-programming",
+    "triggers": [
+      "longest strictly increasing subsequence, not necessarily contiguous",
+      "patience sorting or replacing the first tail that a new value can improve"
+    ],
+    "prompts": [
+      "A hiker records elevations in order. What is the longest sequence of later points that each sit strictly higher than the previous chosen point?",
+      "A playlist of tempos should keep a subsequence that always speeds up. How long can that subsequence be?"
+    ],
+    "invariant": "tails is strictly increasing, and len(tails) is the length of the longest increasing subsequence in the prefix so far.",
+    "mantra": "Replace the first tail that is not smaller; append only when the value beats every tail.",
+    "pitfalls": [
+      "bisect_left keeps the subsequence strict; bisect_right would allow equals.",
+      "tails is not itself the subsequence; it only stores the best tails.",
+      "An O(n^2) DP that stores the best length ending at each index is easier to reconstruct."
+    ],
+    "anchors": [
+      {
+        "name": "Longest Increasing Subsequence",
+        "trick": "Exactly this patience-sorting scan."
+      },
+      {
+        "name": "Russian Doll Envelopes",
+        "trick": "Sort by width, then LIS on height with care for equal widths."
+      },
+      {
+        "name": "Number of Longest Increasing Subsequence",
+        "trick": "Need counts as well as lengths; the tails array is not enough."
+      }
+    ],
+    "keyLineIndices": [
+      6,
+      7,
+      8,
+      10
+    ],
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "mutations": [
+      {
+        "line": 6,
+        "replacement": "        index = bisect.bisect_right(tails, value)",
+        "explanation": "Equals are treated as increasing, so [2, 2, 2] reports 3 instead of 1."
+      },
+      {
+        "line": 10,
+        "replacement": "            tails[index] = tails[index]",
+        "explanation": "A smaller tail is never written, so later values cannot extend a cheaper run."
+      }
+    ],
+    "test": [
+      "assert lis_length([10, 9, 2, 5, 3, 7, 101, 18]) == 4",
+      "assert lis_length([0, 1, 0, 3, 2, 3]) == 4",
+      "assert lis_length([7, 7, 7, 7]) == 1",
+      "assert lis_length([]) == 0",
+      "assert lis_length([1, 2, 3]) == 3",
+      "assert lis_length([3, 2, 1]) == 1",
+      "assert lis_length([2, 2, 2]) == 1"
+    ]
+  },
+  {
+    "id": "py-meeting-rooms",
+    "title": "Sweep line: minimum meeting rooms",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Fewest rooms needed so no two overlapping meetings share a room. Sort starts and ends separately; a start before the next free end opens a room, otherwise a meeting has finished. O(n log n).",
+    "code": "# A start before the next unused end needs a new room; otherwise a room frees.\ndef min_rooms(intervals):\n    if not intervals:\n        return 0\n    starts = sorted(start for start, _ in intervals)\n    ends = sorted(end for _, end in intervals)\n    rooms = best = 0\n    start_i = end_i = 0\n    while start_i < len(starts):\n        if starts[start_i] < ends[end_i]:\n            rooms += 1\n            best = max(best, rooms)\n            start_i += 1\n        else:\n            rooms -= 1\n            end_i += 1\n    return best",
+    "family": "sweep-line",
+    "triggers": [
+      "minimum rooms, platforms or servers for overlapping intervals",
+      "maximum number of events alive at the same time"
+    ],
+    "prompts": [
+      "A clinic books visits as [start, end) intervals. How many exam rooms are needed so no two visits overlap in one room?",
+      "Trains arrive and leave a station. Find the smallest number of platforms that avoids a train waiting for a free track."
+    ],
+    "invariant": "rooms is the number of meetings that have started and not yet ended at the current sweep point; best is the maximum of that count.",
+    "mantra": "Sort starts and ends; a start before the next end opens a room.",
+    "pitfalls": [
+      "Use < when a meeting that ends at time t frees the room for a meeting that starts at t.",
+      "Sorting the original pairs by start is not enough; ends must be swept independently.",
+      "Empty input needs 0 rooms; the loop would otherwise index ends[0]."
+    ],
+    "anchors": [
+      {
+        "name": "Meeting Rooms II",
+        "trick": "Exactly this two-pointer sweep."
+      },
+      {
+        "name": "Meeting Rooms",
+        "trick": "Only ask whether any overlap exists: sort by start and compare neighbors."
+      },
+      {
+        "name": "Car Pooling",
+        "trick": "Passenger deltas at pickup and drop-off; sweep the timeline."
+      }
+    ],
+    "keyLineIndices": [
+      9,
+      10,
+      14
+    ],
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "mutations": [
+      {
+        "line": 9,
+        "replacement": "        if starts[start_i] <= ends[end_i]:",
+        "explanation": "A meeting that starts exactly when another ends is treated as overlapping, so back-to-back meetings take two rooms."
+      },
+      {
+        "line": 2,
+        "replacement": "    if intervals:",
+        "explanation": "Returns 0 for every nonempty schedule, so overlapping meetings never open a room."
+      }
+    ],
+    "test": [
+      "assert min_rooms([[0, 30], [5, 10], [15, 20]]) == 2",
+      "assert min_rooms([[7, 10], [2, 4]]) == 1",
+      "assert min_rooms([]) == 0",
+      "assert min_rooms([[1, 5], [5, 9]]) == 1",
+      "assert min_rooms([[1, 10], [2, 9], [3, 8]]) == 3",
+      "assert min_rooms([[1, 2]]) == 1"
+    ]
+  },
+  {
+    "id": "py-bipartite",
+    "title": "Graph coloring: bipartite check",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Decide whether an undirected graph can be colored with two colors so every edge joins opposite colors. BFS paints each component; a neighbor that already has the same color is a conflict. O(V + E).",
+    "code": "from collections import deque\n\n# Two colors: a neighbor must take the opposite color of the node that reached it.\ndef is_bipartite(graph):\n    color = {}\n    for start in graph:\n        if start in color:\n            continue\n        color[start] = 0\n        queue = deque([start])\n        while queue:\n            node = queue.popleft()\n            for neighbor in graph[node]:\n                if neighbor not in color:\n                    color[neighbor] = 1 - color[node]\n                    queue.append(neighbor)\n                elif color[neighbor] == color[node]:\n                    return False\n    return True",
+    "family": "graph-coloring",
+    "triggers": [
+      "split nodes into two groups so every edge crosses the groups",
+      "detect an odd cycle in an undirected graph"
+    ],
+    "prompts": [
+      "Students must sit in two rows so that no pair of rivals shares a row. Decide whether such a seating exists.",
+      "A map of radio towers has interference edges. Can the towers be split onto two frequencies with no interfering pair sharing a frequency?"
+    ],
+    "invariant": "Every colored neighbor of a node has the opposite color, and every component is painted from its own start.",
+    "mantra": "Paint a neighbor the opposite color; a same-color neighbor is an odd cycle.",
+    "pitfalls": [
+      "Disconnected graphs need a fresh start for every uncolored node.",
+      "An undirected edge must appear in both adjacency lists, or a conflict can be missed.",
+      "A graph with an odd cycle is not bipartite; a tree always is."
+    ],
+    "anchors": [
+      {
+        "name": "Is Graph Bipartite?",
+        "trick": "Exactly this coloring scan."
+      },
+      {
+        "name": "Possible Bipartition",
+        "trick": "Build the dislike graph, then run the same two-color check."
+      }
+    ],
+    "keyLineIndices": [
+      13,
+      14,
+      16
+    ],
+    "complexity": {
+      "time": "O(V + E)",
+      "space": "O(V)"
+    },
+    "mutations": [
+      {
+        "line": 14,
+        "replacement": "                    color[neighbor] = color[node]",
+        "explanation": "Neighbors get the same color, so a valid bipartite edge looks like a conflict."
+      },
+      {
+        "line": 6,
+        "replacement": "        if start not in color:",
+        "explanation": "The loop body is skipped for every uncolored start, so the function returns True without painting."
+      }
+    ],
+    "test": [
+      "assert is_bipartite({0: [1, 3], 1: [0, 2], 2: [1, 3], 3: [0, 2]}) is True",
+      "assert is_bipartite({0: [1, 2, 3], 1: [0, 2], 2: [0, 1, 3], 3: [0, 2]}) is False",
+      "assert is_bipartite({0: [], 1: []}) is True",
+      "assert is_bipartite({0: [1], 1: [0]}) is True",
+      "assert is_bipartite({0: [1], 1: [0, 2], 2: [1, 0], 0: [1, 2]}) is False",
+      "triangle = {0: [1, 2], 1: [0, 2], 2: [0, 1]}",
+      "assert is_bipartite(triangle) is False"
+    ]
+  },
+  {
+    "id": "py-lca",
+    "title": "Binary tree: lowest common ancestor",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Lowest node that has both targets in its subtree, or that is one of the targets. Recurse left and right; if both sides return a node, the current node is the split. The TreeNode class is shown, not typed. O(n).",
+    "code": "class TreeNode:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\n# Return a target when this subtree holds one; the split of two hits is the ancestor.\ndef lowest_common(root, first, second):\n    if root is None or root is first or root is second:\n        return root\n    left = lowest_common(root.left, first, second)\n    right = lowest_common(root.right, first, second)\n    if left and right:\n        return root\n    return left or right",
+    "family": "tree-dfs",
+    "triggers": [
+      "lowest or nearest common ancestor of two nodes in a tree",
+      "a post-order walk that returns a found target up to the split"
+    ],
+    "prompts": [
+      "An org chart is a binary tree. Find the lowest manager who supervises two given employees, possibly including one of those employees.",
+      "A file tree stores folders as nodes. Find the deepest folder that contains two given files."
+    ],
+    "invariant": "lowest_common returns a target if that subtree contains exactly one of the targets, the split node if it contains both, and None otherwise.",
+    "mantra": "Return a hit immediately; two hits from below make this node the ancestor.",
+    "pitfalls": [
+      "Identity, not value, decides a hit when values can repeat; this lesson compares nodes with `is`.",
+      "If one target is an ancestor of the other, returning early on the ancestor is correct.",
+      "A BST can walk from the root using values; a general binary tree cannot."
+    ],
+    "anchors": [
+      {
+        "name": "Lowest Common Ancestor of a Binary Tree",
+        "trick": "Exactly this post-order split."
+      },
+      {
+        "name": "Lowest Common Ancestor of a Binary Search Tree",
+        "trick": "Walk down while both values lie on the same side."
+      }
+    ],
+    "keyLineIndices": [
+      8,
+      10,
+      12,
+      14
+    ],
+    "scaffoldLineIndices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(h), h = tree height"
+    },
+    "mutations": [
+      {
+        "line": 8,
+        "replacement": "    if root is None:",
+        "explanation": "A target that is an ancestor of the other is never returned, so the search walks past the answer."
+      },
+      {
+        "line": 14,
+        "replacement": "    return left and right",
+        "explanation": "A single hit from one side becomes None, so the ancestor is lost on the way up."
+      }
+    ],
+    "test": [
+      "n7 = TreeNode(7)",
+      "n4 = TreeNode(4)",
+      "n6 = TreeNode(6)",
+      "n2 = TreeNode(2, n7, n4)",
+      "n0 = TreeNode(0)",
+      "n8 = TreeNode(8)",
+      "n5 = TreeNode(5, n6, n2)",
+      "n1 = TreeNode(1, n0, n8)",
+      "root = TreeNode(3, n5, n1)",
+      "assert lowest_common(root, n5, n1) is root",
+      "assert lowest_common(root, n5, n4) is n5",
+      "assert lowest_common(root, n7, n4) is n2",
+      "assert lowest_common(root, n6, n8) is root",
+      "assert lowest_common(root, n0, n8) is n1",
+      "assert lowest_common(None, n5, n1) is None"
+    ]
+  },
+  {
+    "id": "py-dutch-flag",
+    "title": "Dutch national flag: three-way partition",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Sort an array of 0s, 1s and 2s in place. low is the next slot for 0, high is the next slot for 2, and mid scans the unknown middle. After swapping with high, do not advance mid: the swapped-in value is still unseen. O(n).",
+    "code": "# [0, low) holds 0s, (high, end] holds 2s, and mid scans the unknown middle.\ndef sort_colors(values):\n    low = mid = 0\n    high = len(values) - 1\n    while mid <= high:\n        if values[mid] == 0:\n            values[low], values[mid] = values[mid], values[low]\n            low += 1\n            mid += 1\n        elif values[mid] == 1:\n            mid += 1\n        else:\n            values[mid], values[high] = values[high], values[mid]\n            high -= 1\n    return values",
+    "family": "two-pointers",
+    "triggers": [
+      "partition an array into three regions in one pass",
+      "sort values from a tiny fixed set without a comparison sort"
+    ],
+    "prompts": [
+      "Warehouse bins are labeled 0, 1 or 2. Rearrange a line of bins so all 0s come first, then 1s, then 2s, without extra storage.",
+      "A queue of tasks has three priorities encoded as 0, 1 and 2. Reorder them in place into those three blocks."
+    ],
+    "invariant": "values[:low] are 0, values[low:mid] are 1, values[mid:high+1] are unknown, and values[high+1:] are 2.",
+    "mantra": "0 swaps forward and both pointers advance; 2 swaps back and mid stays.",
+    "pitfalls": [
+      "After swapping with high, the value that arrived at mid has not been classified yet.",
+      "The loop condition is mid <= high, because high itself may still be unknown.",
+      "This is a partition, not a general sort; more than three keys need another method."
+    ],
+    "anchors": [
+      {
+        "name": "Sort Colors",
+        "trick": "Exactly this three-pointer partition."
+      },
+      {
+        "name": "Sort Array By Parity",
+        "trick": "Two regions: swap odds to the back."
+      }
+    ],
+    "keyLineIndices": [
+      4,
+      6,
+      8,
+      12,
+      13
+    ],
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "mutations": [
+      {
+        "line": 13,
+        "replacement": "            mid += 1",
+        "explanation": "Advances past the value swapped in from high, so a 0 or 1 from the back can be left in the 2s region."
+      },
+      {
+        "line": 4,
+        "replacement": "    while mid < high:",
+        "explanation": "Stops before classifying the last unknown value when mid and high meet."
+      }
+    ],
+    "test": [
+      "assert sort_colors([2, 0, 2, 1, 1, 0]) == [0, 0, 1, 1, 2, 2]",
+      "assert sort_colors([2, 0, 1]) == [0, 1, 2]",
+      "assert sort_colors([]) == []",
+      "assert sort_colors([1]) == [1]",
+      "assert sort_colors([2, 2, 2]) == [2, 2, 2]",
+      "assert sort_colors([0, 0]) == [0, 0]",
+      "assert sort_colors([1, 2, 0]) == [0, 1, 2]",
+      "from itertools import product",
+      "for length in range(0, 6):",
+      "    for combo in product((0, 1, 2), repeat=length):",
+      "        values = list(combo)",
+      "        assert sort_colors(values[:]) == sorted(values)"
+    ]
+  },
+  {
+    "id": "py-word-ladder",
+    "title": "Word ladder: BFS on one-letter edits",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Shortest chain from begin to end that changes one letter at a time and stays inside a word list. BFS on the implicit graph; remove a word when it is queued so it is never expanded twice. The returned length counts both ends. O(N L * 26).",
+    "code": "from collections import deque\n\n# Each edge changes one letter; BFS finds the shortest chain.\ndef ladder_length(begin, end, words):\n    remaining = set(words)\n    if end not in remaining:\n        return 0\n    queue = deque([(begin, 1)])\n    remaining.discard(begin)\n    while queue:\n        word, dist = queue.popleft()\n        if word == end:\n            return dist\n        for i in range(len(word)):\n            for code in range(26):\n                nxt = word[:i] + chr(ord('a') + code) + word[i + 1:]\n                if nxt in remaining:\n                    remaining.remove(nxt)\n                    queue.append((nxt, dist + 1))\n    return 0",
+    "family": "bfs",
+    "triggers": [
+      "shortest transformation sequence with a one-step edit rule",
+      "implicit graph: neighbors are generated, not stored"
+    ],
+    "prompts": [
+      "A word game changes one letter per move and every intermediate string must be a dictionary word. How many words are in the shortest path from start to finish, counting both?",
+      "A lock opens by changing one character at a time, and only listed combinations are legal. Find the fewest combinations in a successful opening sequence."
+    ],
+    "invariant": "Every queued word was reached by a shortest chain from begin, and remaining holds words that have not yet been queued.",
+    "mantra": "BFS the one-letter neighbors; delete a word when you queue it.",
+    "pitfalls": [
+      "If end is missing from the word list, the answer is 0 even when begin equals end in some variants; this lesson requires end in the list.",
+      "Remove a word when enqueueing, not when dequeueing, or the same word is queued many times.",
+      "The returned length counts begin and end; some statements ask for the number of transformations instead."
+    ],
+    "anchors": [
+      {
+        "name": "Word Ladder",
+        "trick": "Exactly this BFS; the answer is the number of words in the chain."
+      },
+      {
+        "name": "Word Ladder II",
+        "trick": "Keep parents during BFS, then reconstruct every shortest path."
+      },
+      {
+        "name": "Open the Lock",
+        "trick": "Same BFS; each wheel has two neighbors instead of 26 letters."
+      }
+    ],
+    "keyLineIndices": [
+      7,
+      11,
+      16,
+      17
+    ],
+    "complexity": {
+      "time": "O(N * L * 26) for N words of length L",
+      "space": "O(N)"
+    },
+    "mutations": [
+      {
+        "line": 18,
+        "replacement": "                    queue.append((nxt, dist))",
+        "explanation": "The next word keeps the current distance, so the returned chain length is too short."
+      },
+      {
+        "line": 5,
+        "replacement": "    if end in remaining:",
+        "explanation": "Returns 0 when the end word is present and continues when it is missing, inverting the guard."
+      }
+    ],
+    "test": [
+      "assert ladder_length('hit', 'cog', ['hot', 'dot', 'dog', 'lot', 'log', 'cog']) == 5",
+      "assert ladder_length('hit', 'cog', ['hot', 'dot', 'dog', 'lot', 'log']) == 0",
+      "assert ladder_length('a', 'c', ['a', 'b', 'c']) == 2",
+      "assert ladder_length('hot', 'dog', ['hot', 'dog']) == 0",
+      "assert ladder_length('lost', 'cost', ['most', 'cost', 'lost']) == 2"
+    ]
+  },
+  {
+    "id": "py-median-stream",
+    "title": "Two heaps: running median",
+    "category": "Python interview patterns",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "Median of a stream. A max-heap stores the lower half and a min-heap the upper half; rebalance so the lower half has the same size or one extra. The median is the lower top, or the average of both tops. O(log n) insert.",
+    "code": "import heapq\n\n# lower is a max-heap of negated values; upper is a min-heap.\nclass MedianFinder:\n    def __init__(self):\n        self.lower = []\n        self.upper = []\n\n    def add(self, value):\n        heapq.heappush(self.lower, -value)\n        heapq.heappush(self.upper, -heapq.heappop(self.lower))\n        if len(self.upper) > len(self.lower):\n            heapq.heappush(self.lower, -heapq.heappop(self.upper))\n\n    def median(self):\n        if not self.lower:\n            return None\n        if len(self.lower) > len(self.upper):\n            return float(-self.lower[0])\n        return (-self.lower[0] + self.upper[0]) / 2",
+    "family": "heap",
+    "triggers": [
+      "median of a stream, or of a sliding window that needs the middle value",
+      "keep two balanced halves so the middle is available in constant time"
+    ],
+    "prompts": [
+      "Latencies arrive one by one. After each reading, report the median latency so far.",
+      "A live scoreboard must show the median score after every new submission."
+    ],
+    "invariant": "Every value in lower is <= every value in upper, and len(lower) is len(upper) or len(upper) + 1.",
+    "mantra": "Push through both heaps, then keep the lower half equal or one larger.",
+    "pitfalls": [
+      "Python heaps are min-heaps: store negatives to get a max-heap.",
+      "Always push to lower, move the lower top to upper, then rebalance; that keeps the order invariant.",
+      "An even count averages the two tops; an odd count uses the lower top."
+    ],
+    "anchors": [
+      {
+        "name": "Find Median from Data Stream",
+        "trick": "Exactly these two heaps."
+      },
+      {
+        "name": "Sliding Window Median",
+        "trick": "Same two heaps plus lazy deletion of values that left the window."
+      }
+    ],
+    "keyLineIndices": [
+      9,
+      10,
+      11,
+      12,
+      18,
+      19
+    ],
+    "complexity": {
+      "time": "O(log n) per add, O(1) per median",
+      "space": "O(n)"
+    },
+    "mutations": [
+      {
+        "line": 11,
+        "replacement": "        if len(self.upper) > len(self.lower) + 1:",
+        "explanation": "The upper heap is allowed to grow larger than the lower heap, so the median is taken from the wrong side."
+      },
+      {
+        "line": 9,
+        "replacement": "        heapq.heappush(self.lower, value)",
+        "explanation": "Stores raw values in the max-heap, so the 'largest' lower value is actually the smallest."
+      }
+    ],
+    "test": [
+      "finder = MedianFinder()",
+      "assert finder.median() is None",
+      "finder.add(1)",
+      "assert finder.median() == 1.0",
+      "finder.add(2)",
+      "assert finder.median() == 1.5",
+      "finder.add(3)",
+      "assert finder.median() == 2.0",
+      "stream = MedianFinder()",
+      "seen = []",
+      "for value in [5, 15, 1, 3, 8, 7]:",
+      "    stream.add(value)",
+      "    seen.append(value)",
+      "    ordered = sorted(seen)",
+      "    mid = len(ordered) // 2",
+      "    expected = float(ordered[mid]) if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2",
+      "    assert stream.median() == expected"
+    ]
+  },
+  {
     "id": "py-array-histogram",
     "title": "Fixed-size array of counters",
     "category": "Python data structures",
@@ -3252,6 +4045,76 @@
     ]
   },
   {
+    "id": "py-min-stack",
+    "title": "Min-stack: constant-time minimum",
+    "category": "Python data structures",
+    "track": "leetcode",
+    "language": "python",
+    "summary": "A stack that also reports its current minimum in O(1). Each entry stores the value and the minimum of the stack after that push, so a pop restores the previous minimum automatically.",
+    "code": "# Each frame stores the value and the minimum of the stack at that depth.\nclass MinStack:\n    def __init__(self):\n        self.frames = []\n\n    def push(self, value):\n        current_min = value if not self.frames else min(value, self.frames[-1][1])\n        self.frames.append((value, current_min))\n\n    def pop(self):\n        if not self.frames:\n            return None\n        return self.frames.pop()[0]\n\n    def top(self):\n        if not self.frames:\n            return None\n        return self.frames[-1][0]\n\n    def minimum(self):\n        if not self.frames:\n            return None\n        return self.frames[-1][1]",
+    "family": "stack",
+    "triggers": [
+      "a stack that must report its minimum after every push and pop",
+      "undo a push without rescanning the remaining values"
+    ],
+    "prompts": [
+      "A calculator keeps a stack of intermediate values and must show the smallest value currently stored after every operation.",
+      "A browser history of zoom levels needs the current zoom and the lowest zoom still on the stack, both in constant time."
+    ],
+    "invariant": "frames[-1][1] is the minimum value among all frames currently on the stack.",
+    "mantra": "Store the min with the value; a pop reveals the previous min.",
+    "pitfalls": [
+      "A single min variable is not enough: popping the current min must restore the previous one.",
+      "A second stack of minima works too, but must push a new min only when the value is <= the current min, or always push.",
+      "Empty pop, top and minimum return None in this lesson."
+    ],
+    "anchors": [
+      {
+        "name": "Min Stack",
+        "trick": "Exactly this: pair each value with the min at that depth."
+      },
+      {
+        "name": "Max Stack",
+        "trick": "Store the running maximum the same way."
+      }
+    ],
+    "keyLineIndices": [
+      6,
+      7,
+      22
+    ],
+    "complexity": {
+      "time": "O(1) per operation",
+      "space": "O(n)"
+    },
+    "mutations": [
+      {
+        "line": 6,
+        "replacement": "        current_min = value",
+        "explanation": "Ignores the previous minimum, so a larger push hides a smaller value still on the stack."
+      },
+      {
+        "line": 22,
+        "replacement": "        return self.frames[-1][0]",
+        "explanation": "Returns the top value instead of the stored minimum."
+      }
+    ],
+    "test": [
+      "stack = MinStack()",
+      "assert stack.pop() is None and stack.top() is None and stack.minimum() is None",
+      "stack.push(3)",
+      "stack.push(5)",
+      "assert stack.top() == 5 and stack.minimum() == 3",
+      "stack.push(2)",
+      "stack.push(2)",
+      "assert stack.minimum() == 2",
+      "assert stack.pop() == 2 and stack.minimum() == 2",
+      "assert stack.pop() == 2 and stack.minimum() == 3",
+      "assert stack.pop() == 5 and stack.top() == 3 and stack.minimum() == 3",
+      "assert stack.pop() == 3 and stack.minimum() is None"
+    ]
+  },
+  {
     "id": "swift-binary-search",
     "title": "Binary search: lower bound",
     "category": "Swift interview patterns",
@@ -3563,6 +4426,160 @@
         "name": "Coin Change",
         "trick": "For each amount, choose the cheapest reachable predecessor plus one coin."
       }
+    ]
+  },
+  {
+    "id": "swift-kadane",
+    "title": "Kadane: best contiguous sum",
+    "category": "Swift interview patterns",
+    "track": "leetcode",
+    "language": "swift",
+    "summary": "Largest sum of a nonempty contiguous subarray. Extend the current run or restart at the current value, and keep the best run. Empty input returns nil.",
+    "code": "func maxSubarray(_ values: [Int]) -> Int? {\n    guard let first = values.first else { return nil }\n    var best = first\n    var current = first\n    for value in values.dropFirst() {\n        current = max(value, current + value)\n        best = max(best, current)\n    }\n    return best\n}",
+    "family": "kadane",
+    "triggers": [
+      "maximum sum of a contiguous subarray",
+      "best running stretch that may restart after a negative prefix"
+    ],
+    "prompts": [
+      "Find the contiguous stretch of daily profit-and-loss values with the highest total.",
+      "A sensor logs signed drift. Report the contiguous window with the largest sum."
+    ],
+    "invariant": "current is the best sum of a subarray ending at the current value, and best is the best sum seen so far.",
+    "mantra": "Extend the run, or start over at this value; keep the best.",
+    "pitfalls": [
+      "Initialize from the first value, not 0, so an all-negative array still has an answer.",
+      "dropFirst skips the value already used as the base case."
+    ],
+    "anchors": [
+      {
+        "name": "Maximum Subarray",
+        "trick": "Restart when the previous run is worse than the current value alone."
+      }
+    ],
+    "keyLineIndices": [
+      2,
+      5,
+      6
+    ],
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "test": [
+      "precondition(maxSubarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6)",
+      "precondition(maxSubarray([1]) == 1)",
+      "precondition(maxSubarray([-3, -1, -2]) == -1)",
+      "precondition(maxSubarray([]) == nil)",
+      "precondition(maxSubarray([5, -1, 5]) == 9)"
+    ]
+  },
+  {
+    "id": "swift-min-stack",
+    "title": "Min-stack: constant-time minimum",
+    "category": "Swift interview patterns",
+    "track": "leetcode",
+    "language": "swift",
+    "summary": "A stack that reports its current minimum in constant time by storing the running minimum with every pushed value.",
+    "code": "struct MinStack {\n    private var frames: [(value: Int, minimum: Int)] = []\n\n    mutating func push(_ value: Int) {\n        let currentMin = frames.last.map { min(value, $0.minimum) } ?? value\n        frames.append((value, currentMin))\n    }\n\n    mutating func pop() -> Int? {\n        frames.popLast()?.value\n    }\n\n    func top() -> Int? {\n        frames.last?.value\n    }\n\n    func minimum() -> Int? {\n        frames.last?.minimum\n    }\n}",
+    "family": "stack",
+    "triggers": [
+      "a stack that must report its minimum after every push and pop",
+      "constant-time minimum without rescanning remaining values"
+    ],
+    "prompts": [
+      "Keep a stack of intermediate values and show the smallest stored value after every push and pop.",
+      "A zoom history needs the current level and the lowest level still on the stack."
+    ],
+    "invariant": "frames.last?.minimum is the minimum value among all frames currently stored.",
+    "mantra": "Store the min with the value; a pop reveals the previous min.",
+    "pitfalls": [
+      "A single min variable cannot restore the previous minimum after the current min is popped.",
+      "popLast returns nil on an empty stack, which this API surfaces as nil."
+    ],
+    "anchors": [
+      {
+        "name": "Min Stack",
+        "trick": "Pair each value with the minimum at that depth."
+      }
+    ],
+    "keyLineIndices": [
+      4,
+      5,
+      17
+    ],
+    "complexity": {
+      "time": "O(1) per operation",
+      "space": "O(n)"
+    },
+    "test": [
+      "var stack = MinStack()",
+      "precondition(stack.pop() == nil && stack.top() == nil && stack.minimum() == nil)",
+      "stack.push(3)",
+      "stack.push(5)",
+      "precondition(stack.top() == 5 && stack.minimum() == 3)",
+      "stack.push(2)",
+      "stack.push(2)",
+      "precondition(stack.minimum() == 2)",
+      "precondition(stack.pop() == 2 && stack.minimum() == 2)",
+      "precondition(stack.pop() == 2 && stack.minimum() == 3)",
+      "precondition(stack.pop() == 5 && stack.top() == 3)",
+      "precondition(stack.pop() == 3 && stack.minimum() == nil)"
+    ]
+  },
+  {
+    "id": "swift-rotated-search",
+    "title": "Binary search: rotated sorted array",
+    "category": "Swift interview patterns",
+    "track": "leetcode",
+    "language": "swift",
+    "summary": "Find a target in a rotated array of distinct sorted values by identifying the sorted half at each midpoint.",
+    "code": "func searchRotated(_ values: [Int], target: Int) -> Int {\n    var left = 0\n    var right = values.count - 1\n    while left <= right {\n        let mid = (left + right) / 2\n        if values[mid] == target { return mid }\n        if values[left] <= values[mid] {\n            if values[left] <= target && target < values[mid] {\n                right = mid - 1\n            } else {\n                left = mid + 1\n            }\n        } else if values[mid] < target && target <= values[right] {\n            left = mid + 1\n        } else {\n            right = mid - 1\n        }\n    }\n    return -1\n}",
+    "family": "binary-search",
+    "triggers": [
+      "search a sorted array that was rotated at an unknown pivot",
+      "one half of the remaining window is still sorted"
+    ],
+    "prompts": [
+      "A circular buffer stores timestamps in order, then wraps. Find the index of a given timestamp.",
+      "A sorted version list was rotated. Locate a requested version."
+    ],
+    "invariant": "If the target is present, it stays inside left...right; one side of mid is sorted.",
+    "mantra": "Find the sorted half; keep the target only if it lies inside that half.",
+    "pitfalls": [
+      "values.count - 1 is -1 for an empty array, so the loop must not run; left <= right is false when right is -1 and left is 0.",
+      "Duplicates break the sorted-half test."
+    ],
+    "anchors": [
+      {
+        "name": "Search in Rotated Sorted Array",
+        "trick": "Identify the sorted half, then decide whether the target lies inside it."
+      }
+    ],
+    "keyLineIndices": [
+      3,
+      6,
+      7,
+      12
+    ],
+    "complexity": {
+      "time": "O(log n)",
+      "space": "O(1)"
+    },
+    "test": [
+      "precondition(searchRotated([4, 5, 6, 7, 0, 1, 2], target: 0) == 4)",
+      "precondition(searchRotated([4, 5, 6, 7, 0, 1, 2], target: 3) == -1)",
+      "precondition(searchRotated([1], target: 1) == 0)",
+      "precondition(searchRotated([3, 1], target: 1) == 1)",
+      "precondition(searchRotated([], target: 1) == -1)",
+      "let base = [0, 1, 2, 4, 5, 6, 7]",
+      "for pivot in 0..<base.count {",
+      "    let rotated = Array(base[pivot...] + base[..<pivot])",
+      "    for target in -1...8 {",
+      "        let expected = rotated.firstIndex(of: target) ?? -1",
+      "        precondition(searchRotated(rotated, target: target) == expected)",
+      "    }",
+      "}"
     ]
   },
   {
@@ -4320,6 +5337,765 @@
         "replacement": "        if self.tokens <= 0:",
         "explanation": "Allows a request with only part of a token, so the bucket runs into debt and lets traffic through too early."
       }
+    ]
+  },
+  {
+    "id": "lld-consistent-hash",
+    "title": "Consistent hashing: a ring of virtual nodes",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Map keys to nodes on a hash ring so adding or removing a node remaps only nearby keys. Each node owns several virtual points; a key walks clockwise to the next point. Lookups use binary search on the sorted ring.",
+    "code": "import bisect\nimport hashlib\n\n# Each node owns several virtual points on a circular hash ring.\nclass HashRing:\n    def __init__(self, replicas=3):\n        self.replicas = replicas\n        self.ring = []\n        self.nodes = {}\n\n    def _hash(self, text):\n        digest = hashlib.md5(text.encode()).hexdigest()\n        return int(digest, 16)\n\n    def add(self, node):\n        for replica in range(self.replicas):\n            point = self._hash(f'{node}:{replica}')\n            if point not in self.nodes:\n                bisect.insort(self.ring, point)\n                self.nodes[point] = node\n\n    def remove(self, node):\n        for replica in range(self.replicas):\n            point = self._hash(f'{node}:{replica}')\n            if self.nodes.get(point) == node:\n                self.ring.remove(point)\n                del self.nodes[point]\n\n    def get(self, key):\n        if not self.ring:\n            return None\n        point = self._hash(key)\n        index = bisect.bisect_left(self.ring, point)\n        if index == len(self.ring):\n            index = 0\n        return self.nodes[self.ring[index]]",
+    "family": "consistent-hashing",
+    "triggers": [
+      "assign keys to servers so adding a server moves only a fraction of keys",
+      "shard a cache or store without hashing modulo the current node count"
+    ],
+    "prompts": [
+      "A cache cluster adds a machine. Only the keys that now belong to the new machine should move; the rest stay put.",
+      "Design a shard map for session storage that can lose a node without reshuffling every session."
+    ],
+    "invariant": "ring is sorted, every point in ring maps to a live node, and get walks clockwise, wrapping from the last point to the first.",
+    "mantra": "Hash the key, walk clockwise, wrap at the end of the ring.",
+    "pitfalls": [
+      "Hashing modulo the node count remaps almost every key when the count changes.",
+      "One point per node leaves an uneven ring; virtual replicas spread the load.",
+      "bisect_left finds the first point >= the key hash; past the last point, wrap to index 0.",
+      "MD5 here is only a stable demo hash, not a security choice."
+    ],
+    "anchors": [
+      {
+        "name": "Design a distributed cache",
+        "trick": "Consistent hashing plus virtual nodes to place keys."
+      },
+      {
+        "name": "Design a load balancer with sticky shards",
+        "trick": "The ring picks the owner; health checks still skip a dead owner."
+      }
+    ],
+    "keyLineIndices": [
+      16,
+      18,
+      32,
+      33,
+      34
+    ],
+    "complexity": {
+      "time": "O(log(N * R)) lookup for N nodes and R replicas",
+      "space": "O(N * R)"
+    },
+    "mutations": [
+      {
+        "line": 32,
+        "replacement": "        index = 0",
+        "explanation": "Ignores the key hash and always returns the first ring point, so every key maps to one node."
+      },
+      {
+        "line": 34,
+        "replacement": "            return None",
+        "explanation": "A key past the last ring point returns no owner instead of wrapping to the first point."
+      }
+    ],
+    "test": [
+      "ring = HashRing(replicas=5)",
+      "assert ring.get('user-1') is None",
+      "ring.add('alpha')",
+      "ring.add('beta')",
+      "ring.add('gamma')",
+      "owners = {key: ring.get(key) for key in [f'k{i}' for i in range(40)]}",
+      "assert set(owners.values()) <= {'alpha', 'beta', 'gamma'}",
+      "assert len(set(owners.values())) >= 2",
+      "assert None not in owners.values()",
+      "ring.add('delta')",
+      "moved = [key for key, node in owners.items() if ring.get(key) != node]",
+      "assert all(ring.get(key) == 'delta' for key in moved)",
+      "ring.remove('delta')",
+      "assert all(ring.get(key) == owners[key] for key in owners)",
+      "assert ring.get('k0') == ring.get('k0')",
+      "wrap_key = next(f'wrap-{i}' for i in range(10000) if ring._hash(f'wrap-{i}') > ring.ring[-1])",
+      "assert ring.get(wrap_key) == ring.nodes[ring.ring[0]]"
+    ]
+  },
+  {
+    "id": "lld-url-shortener",
+    "title": "URL shortener: encode a counter as a short key",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Issue a short code for each distinct URL by encoding a monotonic id in base 62. The same URL always returns the same code; resolving an unknown code returns None.",
+    "code": "# A monotonic id encoded in base 62 is short, unique, and reversible.\nclass UrlShortener:\n    alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'\n\n    def __init__(self):\n        self.next_id = 1\n        self.by_code = {}\n        self.by_url = {}\n\n    def encode(self, number):\n        chars = []\n        while number:\n            number, remainder = divmod(number, 62)\n            chars.append(self.alphabet[remainder])\n        return ''.join(reversed(chars))\n\n    def shorten(self, url):\n        if url in self.by_url:\n            return self.by_url[url]\n        code = self.encode(self.next_id)\n        self.next_id += 1\n        self.by_code[code] = url\n        self.by_url[url] = code\n        return code\n\n    def resolve(self, code):\n        return self.by_code.get(code)",
+    "family": "url-shortener",
+    "triggers": [
+      "map a long URL to a short unique key and resolve the key later",
+      "encode a numeric id into a compact alphabet"
+    ],
+    "prompts": [
+      "A sharing service turns a long article URL into a short code and later redirects that code to the original URL.",
+      "The same long URL submitted twice should keep the same short code instead of minting a second one."
+    ],
+    "invariant": "by_url and by_code are inverses for every issued pair, and next_id is larger than every id already encoded.",
+    "mantra": "Reuse the code for a known URL; otherwise encode the next id.",
+    "pitfalls": [
+      "Hashing the URL can collide; a counter does not.",
+      "Store both directions so shorten can reuse a code and resolve can find the URL.",
+      "A production service still needs collision handling if it ever switches to hashes, plus expiry and abuse limits."
+    ],
+    "anchors": [
+      {
+        "name": "Design TinyURL",
+        "trick": "Counter plus base-62 encoding, with maps in both directions."
+      },
+      {
+        "name": "Encode and Decode TinyURL",
+        "trick": "The codec is the core of the service."
+      }
+    ],
+    "keyLineIndices": [
+      11,
+      12,
+      17,
+      19,
+      21
+    ],
+    "complexity": {
+      "time": "O(log id) to encode, O(1) expected lookup",
+      "space": "O(number of stored URLs)"
+    },
+    "mutations": [
+      {
+        "line": 17,
+        "replacement": "        if url in self.by_code:",
+        "explanation": "Looks up the long URL in the code map, so a repeat submission mints a second code."
+      },
+      {
+        "line": 12,
+        "replacement": "            number, remainder = divmod(number, 10)",
+        "explanation": "Encodes in base 10 while indexing a 62-character alphabet, so codes are longer and the mapping no longer matches the intended codec."
+      }
+    ],
+    "test": [
+      "shortener = UrlShortener()",
+      "first = shortener.shorten('https://example.com/a')",
+      "second = shortener.shorten('https://example.com/b')",
+      "assert first != second",
+      "assert shortener.shorten('https://example.com/a') == first",
+      "assert shortener.resolve(first) == 'https://example.com/a'",
+      "assert shortener.resolve(second) == 'https://example.com/b'",
+      "assert shortener.resolve('missing') is None",
+      "assert shortener.encode(1) == '1'",
+      "assert shortener.encode(62) == '10'",
+      "codes = {shortener.shorten(f'https://example.com/{i}') for i in range(70)}",
+      "assert len(codes) == 70"
+    ]
+  },
+  {
+    "id": "lld-pubsub",
+    "title": "Pub/sub: deliver a topic to current subscribers",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Publish a message to every handler currently subscribed to a topic. Copy the handler list before delivery so a subscribe or unsubscribe during publish does not skip or double-call a handler.",
+    "code": "# Copy the handler list so subscribe or unsubscribe during publish is safe.\nclass PubSub:\n    def __init__(self):\n        self.topics = {}\n\n    def subscribe(self, topic, handler):\n        self.topics.setdefault(topic, []).append(handler)\n\n    def unsubscribe(self, topic, handler):\n        handlers = self.topics.get(topic, [])\n        handlers[:] = [item for item in handlers if item is not handler]\n\n    def publish(self, topic, message):\n        delivered = 0\n        for handler in list(self.topics.get(topic, [])):\n            handler(message)\n            delivered += 1\n        return delivered",
+    "family": "pub-sub",
+    "triggers": [
+      "fan a message out to every listener of a topic",
+      "decouple producers from consumers with subscribe and publish"
+    ],
+    "prompts": [
+      "A chat room delivers each message to every client currently joined to that room.",
+      "A metrics agent publishes a sample, and every dashboard widget subscribed to that metric updates."
+    ],
+    "invariant": "publish calls exactly the handlers that were subscribed to that topic at the start of delivery.",
+    "mantra": "Snapshot the subscribers, then deliver.",
+    "pitfalls": [
+      "Iterating the live list while a handler unsubscribes can skip the next handler.",
+      "Identity (`is`) removes one specific handler; equality would drop every equal callback.",
+      "This in-process bus does not persist messages or retry a failing handler."
+    ],
+    "anchors": [
+      {
+        "name": "Design a message queue",
+        "trick": "Topics plus subscriber lists; persistence is a later step."
+      },
+      {
+        "name": "Design Facebook news feed",
+        "trick": "Fan-out is publish to follower inboxes; this bus is the in-process version."
+      }
+    ],
+    "keyLineIndices": [
+      6,
+      10,
+      14,
+      15
+    ],
+    "complexity": {
+      "time": "O(subscribers) per publish",
+      "space": "O(total subscriptions)"
+    },
+    "mutations": [
+      {
+        "line": 14,
+        "replacement": "        for handler in self.topics.get(topic, []):",
+        "explanation": "Iterates the live list, so a handler that unsubscribes during publish can skip the next subscriber."
+      },
+      {
+        "line": 10,
+        "replacement": "        handlers[:] = [item for item in handlers if item != handler]",
+        "explanation": "Uses equality instead of identity; two handlers that compare equal would both be removed."
+      }
+    ],
+    "test": [
+      "bus = PubSub()",
+      "seen = []",
+      "def first(message):",
+      "    seen.append(('first', message))",
+      "    bus.unsubscribe('news', second)",
+      "def second(message):",
+      "    seen.append(('second', message))",
+      "bus.subscribe('news', first)",
+      "bus.subscribe('news', second)",
+      "assert bus.publish('news', 'hello') == 2",
+      "assert seen == [('first', 'hello'), ('second', 'hello')]",
+      "assert bus.publish('news', 'again') == 1",
+      "assert seen[-1] == ('first', 'again')",
+      "assert bus.publish('empty', 'x') == 0",
+      "class Handler:",
+      "    def __init__(self, name):",
+      "        self.name = name",
+      "        self.got = []",
+      "    def __call__(self, message):",
+      "        self.got.append(message)",
+      "    def __eq__(self, other):",
+      "        return isinstance(other, Handler)",
+      "left, right = Handler('a'), Handler('b')",
+      "bus.subscribe('eq', left)",
+      "bus.subscribe('eq', right)",
+      "bus.unsubscribe('eq', left)",
+      "assert bus.publish('eq', 'z') == 1",
+      "assert right.got == ['z'] and left.got == []"
+    ]
+  },
+  {
+    "id": "lld-autocomplete",
+    "title": "Autocomplete: prefix walk and ranked suggestions",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Store weighted phrases in a trie. A prefix walk finds the subtree; a depth-first collect gathers complete phrases, then ranks by weight and name. Returns at most k suggestions.",
+    "code": "# Walk the prefix, collect complete phrases under that node, then rank them.\nclass Autocomplete:\n    def __init__(self):\n        self.root = {}\n\n    def insert(self, phrase, weight=1):\n        node = self.root\n        for char in phrase:\n            node = node.setdefault(char, {})\n        node[None] = node.get(None, 0) + weight\n\n    def suggest(self, prefix, k):\n        node = self.root\n        for char in prefix:\n            if char not in node:\n                return []\n            node = node[char]\n        found = []\n        def collect(current, path):\n            if None in current:\n                found.append((current[None], prefix + path))\n            for char, child in current.items():\n                if char is not None:\n                    collect(child, path + char)\n        collect(node, '')\n        found.sort(key=lambda item: (-item[0], item[1]))\n        return [phrase for _, phrase in found[:k]]",
+    "family": "trie",
+    "triggers": [
+      "suggest completions for a typed prefix",
+      "rank matches by frequency or weight after a prefix walk"
+    ],
+    "prompts": [
+      "A search box shows the three most popular queries that start with the letters typed so far.",
+      "A contacts field suggests names that match the prefix, heaviest first, then alphabetical on ties."
+    ],
+    "invariant": "Every inserted phrase ends at a node whose None key holds its total weight, and suggest only returns phrases that start with the prefix.",
+    "mantra": "Walk the prefix, collect the subtree, sort by weight then name.",
+    "pitfalls": [
+      "A prefix node may itself be a complete phrase; check None before walking children.",
+      "None is the end marker, so the child loop must skip it.",
+      "Collecting the whole trie on every keystroke is too slow; the prefix walk is the point."
+    ],
+    "anchors": [
+      {
+        "name": "Design Search Autocomplete System",
+        "trick": "Trie of sentences plus a top-k rank of the matching subtree."
+      },
+      {
+        "name": "Implement Trie",
+        "trick": "The prefix walk is the same; autocomplete adds ranking."
+      }
+    ],
+    "keyLineIndices": [
+      9,
+      14,
+      19,
+      22,
+      25
+    ],
+    "complexity": {
+      "time": "O(p + m log m) for prefix length p and m matches in the subtree",
+      "space": "O(total characters stored)"
+    },
+    "mutations": [
+      {
+        "line": 22,
+        "replacement": "                if char is None:",
+        "explanation": "Walks only the end marker and skips letter children, so no completions are collected."
+      },
+      {
+        "line": 25,
+        "replacement": "        found.sort(key=lambda item: (item[0], item[1]))",
+        "explanation": "Sorts lightest first, so the top-k list returns the least popular phrases."
+      }
+    ],
+    "test": [
+      "engine = Autocomplete()",
+      "engine.insert('cat', 2)",
+      "engine.insert('car', 5)",
+      "engine.insert('card', 5)",
+      "engine.insert('dog', 9)",
+      "engine.insert('car', 1)",
+      "assert engine.suggest('ca', 3) == ['car', 'card', 'cat']",
+      "assert engine.suggest('car', 2) == ['car', 'card']",
+      "assert engine.suggest('d', 1) == ['dog']",
+      "assert engine.suggest('z', 3) == []",
+      "assert engine.suggest('', 2) == ['dog', 'car']",
+      "assert engine.suggest('cat', 3) == ['cat']"
+    ]
+  },
+  {
+    "id": "lld-ttl-cache",
+    "title": "TTL cache: expire entries by clock",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Store a value with an expiry timestamp. get returns the value only while the injected clock is still before expiry; an expired read deletes the entry. The clock is passed in so tests control time.",
+    "code": "# Each entry stores its value and the time it becomes invalid.\nclass TtlCache:\n    def __init__(self, clock):\n        self.clock = clock\n        self.items = {}\n\n    def put(self, key, value, ttl):\n        self.items[key] = (value, self.clock() + ttl)\n\n    def get(self, key):\n        item = self.items.get(key)\n        if item is None:\n            return None\n        value, expires = item\n        if self.clock() >= expires:\n            del self.items[key]\n            return None\n        return value",
+    "family": "ttl-cache",
+    "triggers": [
+      "cache a value that must disappear after a lifetime",
+      "session, token or DNS entries with expiry"
+    ],
+    "prompts": [
+      "A login service caches a session for fifteen minutes. After that, a read must miss even if nobody deleted the key.",
+      "A DNS stub caches a record until its TTL elapses, then fetches again."
+    ],
+    "invariant": "A successful get returns a value whose expiry is still strictly after the current clock; an expired key is removed on read.",
+    "mantra": "Store value plus expiry; on read, drop it if the clock has caught up.",
+    "pitfalls": [
+      "Compare with >= so an entry is dead at the exact expiry instant.",
+      "Inject the clock; sleeping in tests is slow and flaky.",
+      "Lazy expiry on read leaves stale keys until they are touched; a sweeper is a separate concern.",
+      "This cache has no capacity limit; combine with LRU when memory is bounded."
+    ],
+    "anchors": [
+      {
+        "name": "Design a cache with expiry",
+        "trick": "Store expiry with the value; treat a late read as a miss."
+      },
+      {
+        "name": "Time Based Key-Value Store",
+        "trick": "Keep history per key; this lesson keeps only the live value."
+      }
+    ],
+    "keyLineIndices": [
+      7,
+      14,
+      15,
+      17
+    ],
+    "complexity": {
+      "time": "O(1) expected per get or put",
+      "space": "O(number of live keys)"
+    },
+    "mutations": [
+      {
+        "line": 14,
+        "replacement": "        if self.clock() > expires:",
+        "explanation": "An entry is still served at the exact expiry instant, one tick after it should have died."
+      },
+      {
+        "line": 7,
+        "replacement": "        self.items[key] = (value, ttl)",
+        "explanation": "Stores the lifetime instead of the absolute expiry, so a later clock reading almost always looks expired or never expires."
+      }
+    ],
+    "test": [
+      "now = [100]",
+      "cache = TtlCache(clock=lambda: now[0])",
+      "cache.put('session', 'ana', 10)",
+      "assert cache.get('session') == 'ana'",
+      "now[0] = 109",
+      "assert cache.get('session') == 'ana'",
+      "now[0] = 110",
+      "assert cache.get('session') is None",
+      "assert cache.get('missing') is None",
+      "cache.put('session', 'bo', 5)",
+      "assert cache.get('session') == 'bo'",
+      "now[0] = 114",
+      "assert cache.get('session') == 'bo'",
+      "now[0] = 115",
+      "assert cache.get('session') is None"
+    ]
+  },
+  {
+    "id": "lld-news-feed",
+    "title": "News feed: fan-in from followed authors",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Build a home timeline by collecting posts from the viewer and everyone they follow, then sorting by time and id. This pull model fans in on read; a write-time fan-out would copy each post into follower inboxes instead.",
+    "code": "# Pull model: gather posts from the viewer and followees, then take the newest k.\nclass NewsFeed:\n    def __init__(self):\n        self.following = {}\n        self.posts = {}\n        self.next_id = 1\n\n    def follow(self, follower, followee):\n        if follower != followee:\n            self.following.setdefault(follower, set()).add(followee)\n\n    def post(self, user, text, time):\n        self.posts.setdefault(user, []).append((time, self.next_id, text))\n        self.next_id += 1\n\n    def timeline(self, user, k):\n        authors = set(self.following.get(user, set()))\n        authors.add(user)\n        items = []\n        for author in authors:\n            items.extend(self.posts.get(author, []))\n        items.sort(key=lambda item: (-item[0], -item[1]))\n        return [text for _, _, text in items[:k]]",
+    "family": "news-feed",
+    "triggers": [
+      "home timeline assembled from people a user follows",
+      "fan-in on read versus fan-out on write"
+    ],
+    "prompts": [
+      "A social app shows the ten newest posts from the viewer and the accounts they follow.",
+      "A team activity feed lists recent updates from the viewer and teammates they subscribed to."
+    ],
+    "invariant": "timeline includes only the viewer and current followees, ordered by time then post id, newest first.",
+    "mantra": "Collect the authors, merge their posts, sort newest first.",
+    "pitfalls": [
+      "Include the viewer's own posts; a follow set usually does not contain the viewer.",
+      "A celebrity with millions of followers makes write-time fan-out expensive; pull on read is the other tradeoff.",
+      "Sorting the merged list is fine for a demo; a heap merge of per-author lists scales better."
+    ],
+    "anchors": [
+      {
+        "name": "Design a news feed",
+        "trick": "Fan-in on read for this lesson; discuss fan-out for celebrities."
+      },
+      {
+        "name": "Design Twitter",
+        "trick": "Follow graph plus per-user post lists, then a ranked timeline."
+      }
+    ],
+    "keyLineIndices": [
+      16,
+      17,
+      21,
+      22
+    ],
+    "complexity": {
+      "time": "O(P log P) for P posts from the viewer and followees",
+      "space": "O(P)"
+    },
+    "mutations": [
+      {
+        "line": 17,
+        "replacement": "        authors.add(None)",
+        "explanation": "Drops the viewer's own posts from the timeline."
+      },
+      {
+        "line": 21,
+        "replacement": "        items.sort(key=lambda item: (item[0], item[1]))",
+        "explanation": "Oldest first, so the timeline returns the earliest posts instead of the newest."
+      }
+    ],
+    "test": [
+      "feed = NewsFeed()",
+      "feed.post('ana', 'a1', 1)",
+      "feed.post('bo', 'b1', 2)",
+      "feed.post('cy', 'c1', 3)",
+      "feed.follow('ana', 'bo')",
+      "assert feed.timeline('ana', 10) == ['b1', 'a1']",
+      "feed.follow('ana', 'cy')",
+      "feed.post('bo', 'b2', 4)",
+      "assert feed.timeline('ana', 2) == ['b2', 'c1']",
+      "assert feed.timeline('bo', 10) == ['b2', 'b1']",
+      "feed.follow('ana', 'ana')",
+      "assert 'a1' in feed.timeline('ana', 10)",
+      "assert feed.timeline('nobody', 5) == []"
+    ]
+  },
+  {
+    "id": "lld-unique-id",
+    "title": "Unique ids: timestamp, worker and sequence",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Mint a 64-bit id from a millisecond timestamp, a worker id and a per-millisecond sequence. The same worker never reuses a sequence in one millisecond; a backwards clock is rejected. The clock is injected for tests.",
+    "code": "# 41 bits of time, 10 bits of worker, 12 bits of sequence.\nclass IdWorker:\n    def __init__(self, worker_id, clock, epoch=0):\n        if not 0 <= worker_id < 1024:\n            raise ValueError('worker_id out of range')\n        self.worker_id = worker_id\n        self.clock = clock\n        self.epoch = epoch\n        self.last_ms = -1\n        self.sequence = 0\n\n    def next_id(self):\n        now = self.clock()\n        if now < self.last_ms:\n            raise RuntimeError('clock moved backwards')\n        if now == self.last_ms:\n            self.sequence = (self.sequence + 1) & 0xFFF\n            if self.sequence == 0:\n                raise RuntimeError('sequence overflow')\n        else:\n            self.sequence = 0\n        self.last_ms = now\n        return ((now - self.epoch) << 22) | (self.worker_id << 12) | self.sequence",
+    "family": "unique-id",
+    "triggers": [
+      "generate unique ids across machines without a central counter",
+      "ids that sort roughly by creation time"
+    ],
+    "prompts": [
+      "Several API servers mint order ids. Two servers must never issue the same id, and newer orders should tend to have larger ids.",
+      "A logging pipeline needs unique event ids even when many events share the same millisecond."
+    ],
+    "invariant": "For one worker, (last_ms, sequence) strictly increases, and the packed id encodes that pair plus the worker id.",
+    "mantra": "Same millisecond: bump the sequence. New millisecond: reset it. Pack time, worker, sequence.",
+    "pitfalls": [
+      "A backwards clock must not mint an id, or uniqueness is lost.",
+      "12 sequence bits allow 4096 ids per worker per millisecond; overflow needs a wait or an error.",
+      "The shift layout must match the bit widths: 10 worker bits sit above 12 sequence bits, so time shifts by 22."
+    ],
+    "anchors": [
+      {
+        "name": "Design a unique ID generator",
+        "trick": "Snowflake-style packing of time, worker and sequence."
+      },
+      {
+        "name": "Design Ticket booking",
+        "trick": "Ids must be unique across servers; packing is one option."
+      }
+    ],
+    "keyLineIndices": [
+      13,
+      16,
+      17,
+      20,
+      22
+    ],
+    "complexity": {
+      "time": "O(1) per id",
+      "space": "O(1)"
+    },
+    "mutations": [
+      {
+        "line": 20,
+        "replacement": "            self.sequence = 1",
+        "explanation": "A new millisecond starts at sequence 1, so the first id in that millisecond skips 0 and two workers can disagree with the packed layout tests."
+      },
+      {
+        "line": 22,
+        "replacement": "        return ((now - self.epoch) << 12) | (self.worker_id << 12) | self.sequence",
+        "explanation": "Time is shifted by 12 instead of 22, so the worker bits overlap the timestamp and two workers can mint the same id."
+      }
+    ],
+    "test": [
+      "now = [1000]",
+      "worker = IdWorker(7, clock=lambda: now[0])",
+      "first = worker.next_id()",
+      "second = worker.next_id()",
+      "assert first != second",
+      "assert first < second",
+      "assert first & 0xFFF == 0",
+      "assert (first >> 12) & 0x3FF == 7",
+      "now[0] = 1001",
+      "third = worker.next_id()",
+      "assert third > second",
+      "other = IdWorker(8, clock=lambda: now[0])",
+      "assert other.next_id() != third",
+      "now[0] = 999",
+      "try:",
+      "    worker.next_id()",
+      "except RuntimeError:",
+      "    pass",
+      "else:",
+      "    raise AssertionError('backwards clock minted an id')",
+      "try:",
+      "    IdWorker(1024, clock=lambda: 0)",
+      "except ValueError:",
+      "    pass",
+      "else:",
+      "    raise AssertionError('worker_id 1024 was accepted')",
+      "now[0] = 2000",
+      "burst = IdWorker(1, clock=lambda: now[0])",
+      "ids = [burst.next_id() for _ in range(5)]",
+      "assert ids == sorted(ids) and len(set(ids)) == 5"
+    ]
+  },
+  {
+    "id": "lld-leaderboard",
+    "title": "Leaderboard: add score and take the top k",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Keep a running score per player. top(k) returns the k highest scores, breaking ties by player name so the ranking is stable. reset removes a player.",
+    "code": "# Rank by score descending, then by player name for a stable tie break.\nclass Leaderboard:\n    def __init__(self):\n        self.scores = {}\n\n    def add_score(self, player, delta):\n        self.scores[player] = self.scores.get(player, 0) + delta\n\n    def top(self, k):\n        ranked = sorted(self.scores.items(), key=lambda item: (-item[1], item[0]))\n        return ranked[:k]\n\n    def reset(self, player):\n        self.scores.pop(player, None)",
+    "family": "leaderboard",
+    "triggers": [
+      "rank players by a running score and return the top k",
+      "a scoreboard that must stay ordered after increments"
+    ],
+    "prompts": [
+      "A game adds points after each match and must show the ten highest scores, with ties broken by player name.",
+      "A contest dashboard increments a team's score and can drop a disqualified team from the board."
+    ],
+    "invariant": "scores[player] is the sum of every accepted delta for that player, and top returns those pairs ordered by score then name.",
+    "mantra": "Add the delta; sort by score down, name up; take k.",
+    "pitfalls": [
+      "Replacing a score instead of adding loses earlier points.",
+      "Without a tie break, equal scores can shuffle between calls.",
+      "Sorting the whole map is fine for a demo; a heap or tree is the scale-up."
+    ],
+    "anchors": [
+      {
+        "name": "Design a leaderboard",
+        "trick": "Map of scores plus a ranked top-k read."
+      },
+      {
+        "name": "Design a ranking system",
+        "trick": "Stable ties and reset are part of the API."
+      }
+    ],
+    "keyLineIndices": [
+      6,
+      9,
+      10,
+      13
+    ],
+    "complexity": {
+      "time": "O(1) add, O(n log n) top",
+      "space": "O(n)"
+    },
+    "mutations": [
+      {
+        "line": 6,
+        "replacement": "        self.scores[player] = delta",
+        "explanation": "Overwrites the previous score, so earlier points disappear."
+      },
+      {
+        "line": 9,
+        "replacement": "        ranked = sorted(self.scores.items(), key=lambda item: (item[1], item[0]))",
+        "explanation": "Lowest scores come first, so top(k) returns the bottom of the board."
+      }
+    ],
+    "test": [
+      "board = Leaderboard()",
+      "board.add_score('bo', 5)",
+      "board.add_score('ana', 5)",
+      "board.add_score('cy', 7)",
+      "board.add_score('bo', 3)",
+      "assert board.top(2) == [('bo', 8), ('cy', 7)]",
+      "assert board.top(10) == [('bo', 8), ('cy', 7), ('ana', 5)]",
+      "board.reset('bo')",
+      "assert board.top(2) == [('cy', 7), ('ana', 5)]",
+      "board.reset('missing')",
+      "assert board.top(0) == []"
+    ]
+  },
+  {
+    "id": "lld-delayed-tasks",
+    "title": "Delayed tasks: a min-heap of due times",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "Schedule tasks to run at a future time. A min-heap keyed by due time and a sequence number pops every task whose time has arrived, in due-time order, with earlier inserts winning ties.",
+    "code": "import heapq\n\n# The heap root is the next task to become due.\nclass DelayedQueue:\n    def __init__(self):\n        self.heap = []\n        self.sequence = 0\n\n    def schedule(self, run_at, task):\n        heapq.heappush(self.heap, (run_at, self.sequence, task))\n        self.sequence += 1\n\n    def due(self, now):\n        ready = []\n        while self.heap and self.heap[0][0] <= now:\n            _, _, task = heapq.heappop(self.heap)\n            ready.append(task)\n        return ready",
+    "family": "delayed-queue",
+    "triggers": [
+      "run work at a future timestamp, or after a delay",
+      "a timer, retry backoff or scheduled job queue"
+    ],
+    "prompts": [
+      "A mailer schedules reminders for later today. When the clock advances, it must send every reminder whose time has arrived, earliest first.",
+      "A retry worker parks a failed job for 30 seconds and later drains every job that is due."
+    ],
+    "invariant": "heap[0] is the not-yet-due task with the smallest run_at, and equal times keep insertion order through the sequence number.",
+    "mantra": "Push (time, sequence, task); pop while the root is due.",
+    "pitfalls": [
+      "Without the sequence number, two tasks due at the same time compare their payloads and may raise.",
+      "due must keep popping while the root is due; one pop leaves later due tasks behind.",
+      "This in-memory heap does not survive a restart."
+    ],
+    "anchors": [
+      {
+        "name": "Design a job scheduler",
+        "trick": "Min-heap of due times plus a drain of everything ready now."
+      },
+      {
+        "name": "Design Hit Counter",
+        "trick": "A related time-ordered structure, but it counts events instead of running tasks."
+      }
+    ],
+    "keyLineIndices": [
+      9,
+      10,
+      14,
+      15
+    ],
+    "complexity": {
+      "time": "O(log n) schedule, O(k log n) to drain k due tasks",
+      "space": "O(n)"
+    },
+    "mutations": [
+      {
+        "line": 9,
+        "replacement": "        heapq.heappush(self.heap, (run_at, task))",
+        "explanation": "Drops the sequence tie-break, so two tasks due at the same time compare payloads and can raise TypeError."
+      },
+      {
+        "line": 14,
+        "replacement": "        while self.heap and self.heap[0][0] < now:",
+        "explanation": "A task due exactly at now stays queued, so a timer that fires on the due instant misses it."
+      }
+    ],
+    "test": [
+      "queue = DelayedQueue()",
+      "queue.schedule(5, 'later')",
+      "queue.schedule(2, 'soon')",
+      "queue.schedule(2, 'also-soon')",
+      "assert queue.due(1) == []",
+      "assert queue.due(2) == ['soon', 'also-soon']",
+      "assert queue.due(4) == []",
+      "assert queue.due(5) == ['later']",
+      "assert queue.due(9) == []",
+      "queue.schedule(1, {'id': 1})",
+      "queue.schedule(1, {'id': 2})",
+      "assert queue.due(1) == [{'id': 1}, {'id': 2}]"
+    ]
+  },
+  {
+    "id": "lld-bloom-filter",
+    "title": "Bloom filter: maybe-present membership",
+    "category": "Design building blocks",
+    "track": "lowLevelDesign",
+    "language": "python",
+    "summary": "A bit array plus several hashes answers 'definitely not present' or 'maybe present'. add sets every hashed bit; contains returns False only when some hashed bit is still clear. False positives are possible; false negatives are not.",
+    "code": "import hashlib\n\n# Several hashes set bits; a clear bit proves the key was never added.\nclass BloomFilter:\n    def __init__(self, size, hashes):\n        self.size = size\n        self.hashes = hashes\n        self.bits = [False] * size\n\n    def _indexes(self, key):\n        for seed in range(self.hashes):\n            digest = hashlib.md5(f'{seed}:{key}'.encode()).hexdigest()\n            yield int(digest, 16) % self.size\n\n    def add(self, key):\n        for index in self._indexes(key):\n            self.bits[index] = True\n\n    def contains(self, key):\n        return all(self.bits[index] for index in self._indexes(key))",
+    "family": "bloom-filter",
+    "triggers": [
+      "cheap membership test where a false positive is acceptable",
+      "avoid a disk or network lookup for keys that cannot be present"
+    ],
+    "prompts": [
+      "A crawler skips URLs it has definitely never stored, accepting that a maybe-seen URL still needs a real lookup.",
+      "A username checker rejects names that cannot exist before querying the database."
+    ],
+    "invariant": "If add(key) ran, every bit hashed from that key is True; contains is False only when at least one of those bits is still False.",
+    "mantra": "A clear bit means no; all bits set means maybe.",
+    "pitfalls": [
+      "contains True is not proof of membership; follow up with the real store.",
+      "There is no delete: clearing bits could create false negatives for other keys.",
+      "Too few bits or too many keys raise the false-positive rate."
+    ],
+    "anchors": [
+      {
+        "name": "Design a Bloom filter",
+        "trick": "Bit array plus k hashes; false positives only."
+      },
+      {
+        "name": "Design a web crawler",
+        "trick": "Use the filter to skip URLs that cannot have been seen."
+      }
+    ],
+    "keyLineIndices": [
+      10,
+      12,
+      16,
+      19
+    ],
+    "complexity": {
+      "time": "O(k) per add or contains for k hashes",
+      "space": "O(size) bits"
+    },
+    "mutations": [
+      {
+        "line": 19,
+        "replacement": "        return any(self.bits[index] for index in self._indexes(key))",
+        "explanation": "A single set bit reports membership, so almost every unseen key looks present."
+      },
+      {
+        "line": 16,
+        "replacement": "            self.bits[index] = False",
+        "explanation": "add clears bits instead of setting them, so a just-added key can look absent."
+      }
+    ],
+    "test": [
+      "bloom = BloomFilter(size=64, hashes=3)",
+      "assert bloom.contains('alpha') is False",
+      "bloom.add('alpha')",
+      "bloom.add('beta')",
+      "assert bloom.contains('alpha') is True",
+      "assert bloom.contains('beta') is True",
+      "assert bloom.contains('never-added-key-xyz') in (True, False)",
+      "tiny = BloomFilter(size=8, hashes=2)",
+      "for word in ['a', 'b', 'c', 'd']:",
+      "    tiny.add(word)",
+      "    assert tiny.contains(word) is True",
+      "missing = [f'miss-{i}' for i in range(20)]",
+      "assert any(tiny.contains(word) is False for word in missing)"
     ]
   },
   {

@@ -1,0 +1,115 @@
+{
+  "id": "lld-unique-id",
+  "title": "Unique ids: timestamp, worker and sequence",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Mint a 64-bit id from a millisecond timestamp, a worker id and a per-millisecond sequence. The same worker never reuses a sequence in one millisecond; a backwards clock is rejected. The clock is injected for tests.",
+  "code": [
+    "# 41 bits of time, 10 bits of worker, 12 bits of sequence.",
+    "class IdWorker:",
+    "    def __init__(self, worker_id, clock, epoch=0):",
+    "        if not 0 <= worker_id < 1024:",
+    "            raise ValueError('worker_id out of range')",
+    "        self.worker_id = worker_id",
+    "        self.clock = clock",
+    "        self.epoch = epoch",
+    "        self.last_ms = -1",
+    "        self.sequence = 0",
+    "",
+    "    def next_id(self):",
+    "        now = self.clock()",
+    "        if now < self.last_ms:",
+    "            raise RuntimeError('clock moved backwards')",
+    "        if now == self.last_ms:",
+    "            self.sequence = (self.sequence + 1) & 0xFFF",
+    "            if self.sequence == 0:",
+    "                raise RuntimeError('sequence overflow')",
+    "        else:",
+    "            self.sequence = 0",
+    "        self.last_ms = now",
+    "        return ((now - self.epoch) << 22) | (self.worker_id << 12) | self.sequence"
+  ],
+  "family": "unique-id",
+  "triggers": [
+    "generate unique ids across machines without a central counter",
+    "ids that sort roughly by creation time"
+  ],
+  "prompts": [
+    "Several API servers mint order ids. Two servers must never issue the same id, and newer orders should tend to have larger ids.",
+    "A logging pipeline needs unique event ids even when many events share the same millisecond."
+  ],
+  "invariant": "For one worker, (last_ms, sequence) strictly increases, and the packed id encodes that pair plus the worker id.",
+  "mantra": "Same millisecond: bump the sequence. New millisecond: reset it. Pack time, worker, sequence.",
+  "pitfalls": [
+    "A backwards clock must not mint an id, or uniqueness is lost.",
+    "12 sequence bits allow 4096 ids per worker per millisecond; overflow needs a wait or an error.",
+    "The shift layout must match the bit widths: 10 worker bits sit above 12 sequence bits, so time shifts by 22."
+  ],
+  "anchors": [
+    {
+      "name": "Design a unique ID generator",
+      "trick": "Snowflake-style packing of time, worker and sequence."
+    },
+    {
+      "name": "Design Ticket booking",
+      "trick": "Ids must be unique across servers; packing is one option."
+    }
+  ],
+  "keyLineIndices": [
+    13,
+    16,
+    17,
+    20,
+    22
+  ],
+  "complexity": {
+    "time": "O(1) per id",
+    "space": "O(1)"
+  },
+  "mutations": [
+    {
+      "line": 20,
+      "replacement": "            self.sequence = 1",
+      "explanation": "A new millisecond starts at sequence 1, so the first id in that millisecond skips 0 and two workers can disagree with the packed layout tests."
+    },
+    {
+      "line": 22,
+      "replacement": "        return ((now - self.epoch) << 12) | (self.worker_id << 12) | self.sequence",
+      "explanation": "Time is shifted by 12 instead of 22, so the worker bits overlap the timestamp and two workers can mint the same id."
+    }
+  ],
+  "test": [
+    "now = [1000]",
+    "worker = IdWorker(7, clock=lambda: now[0])",
+    "first = worker.next_id()",
+    "second = worker.next_id()",
+    "assert first != second",
+    "assert first < second",
+    "assert first & 0xFFF == 0",
+    "assert (first >> 12) & 0x3FF == 7",
+    "now[0] = 1001",
+    "third = worker.next_id()",
+    "assert third > second",
+    "other = IdWorker(8, clock=lambda: now[0])",
+    "assert other.next_id() != third",
+    "now[0] = 999",
+    "try:",
+    "    worker.next_id()",
+    "except RuntimeError:",
+    "    pass",
+    "else:",
+    "    raise AssertionError('backwards clock minted an id')",
+    "try:",
+    "    IdWorker(1024, clock=lambda: 0)",
+    "except ValueError:",
+    "    pass",
+    "else:",
+    "    raise AssertionError('worker_id 1024 was accepted')",
+    "now[0] = 2000",
+    "burst = IdWorker(1, clock=lambda: now[0])",
+    "ids = [burst.next_id() for _ in range(5)]",
+    "assert ids == sorted(ids) and len(set(ids)) == 5"
+  ],
+  "order": 46
+}

@@ -1,0 +1,95 @@
+{
+  "id": "lld-ttl-cache",
+  "title": "TTL cache: expire entries by clock",
+  "category": "Design building blocks",
+  "track": "lowLevelDesign",
+  "language": "python",
+  "summary": "Store a value with an expiry timestamp. get returns the value only while the injected clock is still before expiry; an expired read deletes the entry. The clock is passed in so tests control time.",
+  "code": [
+    "# Each entry stores its value and the time it becomes invalid.",
+    "class TtlCache:",
+    "    def __init__(self, clock):",
+    "        self.clock = clock",
+    "        self.items = {}",
+    "",
+    "    def put(self, key, value, ttl):",
+    "        self.items[key] = (value, self.clock() + ttl)",
+    "",
+    "    def get(self, key):",
+    "        item = self.items.get(key)",
+    "        if item is None:",
+    "            return None",
+    "        value, expires = item",
+    "        if self.clock() >= expires:",
+    "            del self.items[key]",
+    "            return None",
+    "        return value"
+  ],
+  "family": "ttl-cache",
+  "triggers": [
+    "cache a value that must disappear after a lifetime",
+    "session, token or DNS entries with expiry"
+  ],
+  "prompts": [
+    "A login service caches a session for fifteen minutes. After that, a read must miss even if nobody deleted the key.",
+    "A DNS stub caches a record until its TTL elapses, then fetches again."
+  ],
+  "invariant": "A successful get returns a value whose expiry is still strictly after the current clock; an expired key is removed on read.",
+  "mantra": "Store value plus expiry; on read, drop it if the clock has caught up.",
+  "pitfalls": [
+    "Compare with >= so an entry is dead at the exact expiry instant.",
+    "Inject the clock; sleeping in tests is slow and flaky.",
+    "Lazy expiry on read leaves stale keys until they are touched; a sweeper is a separate concern.",
+    "This cache has no capacity limit; combine with LRU when memory is bounded."
+  ],
+  "anchors": [
+    {
+      "name": "Design a cache with expiry",
+      "trick": "Store expiry with the value; treat a late read as a miss."
+    },
+    {
+      "name": "Time Based Key-Value Store",
+      "trick": "Keep history per key; this lesson keeps only the live value."
+    }
+  ],
+  "keyLineIndices": [
+    7,
+    14,
+    15,
+    17
+  ],
+  "complexity": {
+    "time": "O(1) expected per get or put",
+    "space": "O(number of live keys)"
+  },
+  "mutations": [
+    {
+      "line": 14,
+      "replacement": "        if self.clock() > expires:",
+      "explanation": "An entry is still served at the exact expiry instant, one tick after it should have died."
+    },
+    {
+      "line": 7,
+      "replacement": "        self.items[key] = (value, ttl)",
+      "explanation": "Stores the lifetime instead of the absolute expiry, so a later clock reading almost always looks expired or never expires."
+    }
+  ],
+  "test": [
+    "now = [100]",
+    "cache = TtlCache(clock=lambda: now[0])",
+    "cache.put('session', 'ana', 10)",
+    "assert cache.get('session') == 'ana'",
+    "now[0] = 109",
+    "assert cache.get('session') == 'ana'",
+    "now[0] = 110",
+    "assert cache.get('session') is None",
+    "assert cache.get('missing') is None",
+    "cache.put('session', 'bo', 5)",
+    "assert cache.get('session') == 'bo'",
+    "now[0] = 114",
+    "assert cache.get('session') == 'bo'",
+    "now[0] = 115",
+    "assert cache.get('session') is None"
+  ],
+  "order": 44
+}
