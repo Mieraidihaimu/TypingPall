@@ -83,19 +83,22 @@ final class TypingPallUITests: XCTestCase {
         input.typeText("draft")
 
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.segment("Appearance").waitForExistence(timeout: 5), "Settings should open")
+        XCTAssertTrue(app.settingsDidOpen(), "Settings should open")
         let libraryTab = app.settingsLibraryTab()
         XCTAssertTrue(libraryTab.waitForExistence(timeout: 5))
         libraryTab.click()
-        let addScript = app.buttons.matching(NSPredicate(format: "label == %@", "Add Script")).firstMatch
+        let addScript = app.buttons["settingsAddScript"]
         XCTAssertTrue(addScript.waitForExistence(timeout: 5))
         addScript.click()
         XCTAssertTrue(app.textViews["scriptText"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].click()
 
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.buttons["Open Library"].waitForExistence(timeout: 5))
-        app.buttons["Open Library"].click()
+        XCTAssertTrue(app.settingsDidOpen(), "Settings should reopen")
+        app.settingsLibraryTab().click()
+        let openLibrary = app.buttons["settingsOpenLibrary"]
+        XCTAssertTrue(openLibrary.waitForExistence(timeout: 5))
+        openLibrary.click()
         XCTAssertTrue(app.textFields["lessonSearch"].waitForExistence(timeout: 5))
         app.buttons["Done"].click()
         XCTAssertEqual(input.value as? String, "draft")
@@ -274,9 +277,27 @@ private extension XCUIApplication {
 
     /// The practice toolbar also has a Library button (`openLibrary`). Settings uses a tab labeled Library.
     func settingsLibraryTab() -> XCUIElement {
-        let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.radioButton.rawValue]
+        let identified = descendants(matching: .any)["settingsLibraryTab"]
+        if identified.exists { return identified }
         return descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ AND identifier != %@ AND elementType IN %@", "Library", "openLibrary", types)
+            NSPredicate(format: "label == %@ AND identifier != %@", "Library", "openLibrary")
         ).firstMatch
+    }
+
+    func settingsDidOpen() -> Bool {
+        let markers = [
+            descendants(matching: .any)["settingsAppearanceTab"],
+            descendants(matching: .any)["settingsLibraryTab"],
+            checkBoxes["Show virtual Keyboard"],
+            staticTexts["Typing Font size"],
+            buttons["settingsAddScript"],
+            buttons["settingsOpenLibrary"]
+        ]
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if markers.contains(where: \.exists) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return markers.contains(where: \.exists)
     }
 }
