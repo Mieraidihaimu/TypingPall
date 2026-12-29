@@ -83,14 +83,18 @@ final class TypingPallUITests: XCTestCase {
         input.typeText("draft")
 
         app.typeKey(",", modifierFlags: .command)
-        let libraryTab = app.segment("Library")
+        XCTAssertTrue(app.segment("Appearance").waitForExistence(timeout: 5), "Settings should open")
+        let libraryTab = app.settingsLibraryTab()
         XCTAssertTrue(libraryTab.waitForExistence(timeout: 5))
         libraryTab.click()
-        app.buttons["Add Script"].click()
+        let addScript = app.buttons.matching(NSPredicate(format: "label == %@", "Add Script")).firstMatch
+        XCTAssertTrue(addScript.waitForExistence(timeout: 5))
+        addScript.click()
         XCTAssertTrue(app.textViews["scriptText"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].click()
 
         app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.buttons["Open Library"].waitForExistence(timeout: 5))
         app.buttons["Open Library"].click()
         XCTAssertTrue(app.textFields["lessonSearch"].waitForExistence(timeout: 5))
         app.buttons["Done"].click()
@@ -266,5 +270,13 @@ private extension XCUIApplication {
     func segment(_ label: String) -> XCUIElement {
         let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.radioButton.rawValue]
         return descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", label, types)).firstMatch
+    }
+
+    /// The practice toolbar also has a Library button (`openLibrary`). Settings uses a tab labeled Library.
+    func settingsLibraryTab() -> XCUIElement {
+        let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.radioButton.rawValue]
+        return descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ AND identifier != %@ AND elementType IN %@", "Library", "openLibrary", types)
+        ).firstMatch
     }
 }
