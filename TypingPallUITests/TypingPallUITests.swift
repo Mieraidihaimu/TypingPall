@@ -84,10 +84,8 @@ final class TypingPallUITests: XCTestCase {
 
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.settingsDidOpen(), "Settings should open")
-        let libraryTab = app.settingsLibraryTab()
-        XCTAssertTrue(libraryTab.waitForExistence(timeout: 5))
-        libraryTab.click()
-        let addScript = app.buttons["settingsAddScript"]
+        app.openSettingsLibraryTab()
+        let addScript = app.settingsAddScriptButton()
         XCTAssertTrue(addScript.waitForExistence(timeout: 5))
         addScript.click()
         XCTAssertTrue(app.textViews["scriptText"].waitForExistence(timeout: 5))
@@ -95,7 +93,7 @@ final class TypingPallUITests: XCTestCase {
 
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.settingsDidOpen(), "Settings should reopen")
-        app.settingsLibraryTab().click()
+        app.openSettingsLibraryTab()
         let openLibrary = app.buttons["settingsOpenLibrary"]
         XCTAssertTrue(openLibrary.waitForExistence(timeout: 5))
         openLibrary.click()
@@ -275,13 +273,25 @@ private extension XCUIApplication {
         return descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", label, types)).firstMatch
     }
 
-    /// The practice toolbar also has a Library button (`openLibrary`). Settings uses a tab labeled Library.
-    func settingsLibraryTab() -> XCUIElement {
-        let identified = descendants(matching: .any)["settingsLibraryTab"]
+    func settingsAddScriptButton() -> XCUIElement {
+        let identified = buttons["settingsAddScript"]
         if identified.exists { return identified }
-        return descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ AND identifier != %@", "Library", "openLibrary")
-        ).firstMatch
+        return buttons.matching(NSPredicate(format: "label == %@", "Add Script")).firstMatch
+    }
+
+    func openSettingsLibraryTab() {
+        let candidates = [
+            descendants(matching: .any)["settingsLibraryTab"],
+            toolbars.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Library", "openLibrary")).firstMatch,
+            descendants(matching: .any).matching(
+                NSPredicate(format: "label == %@ AND identifier != %@", "Library", "openLibrary")
+            ).firstMatch
+        ]
+        for candidate in candidates where candidate.waitForExistence(timeout: 2) {
+            candidate.click()
+            if settingsAddScriptButton().waitForExistence(timeout: 2) { return }
+        }
+        XCTFail("Settings Library tab did not reveal Add Script")
     }
 
     func settingsDidOpen() -> Bool {
@@ -290,6 +300,8 @@ private extension XCUIApplication {
             descendants(matching: .any)["settingsLibraryTab"],
             checkBoxes["Show virtual Keyboard"],
             staticTexts["Typing Font size"],
+            toolbars.buttons["Appearance"],
+            toolbars.buttons["Library"],
             buttons["settingsAddScript"],
             buttons["settingsOpenLibrary"]
         ]

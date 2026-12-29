@@ -9,8 +9,8 @@ struct SettingsView: View {
             AppearanceSettingsView()
                 .tabItem {
                     Label("Appearance", systemImage: "paintpalette")
+                        .accessibilityIdentifier("settingsAppearanceTab")
                 }
-                .accessibilityIdentifier("settingsAppearanceTab")
 
             Form {
                 Button { open(.addScript) } label: { Label("Add Script", systemImage: "plus") }
@@ -23,14 +23,14 @@ struct SettingsView: View {
             .padding()
             .tabItem {
                 Label("Library", systemImage: "books.vertical")
+                    .accessibilityIdentifier("settingsLibraryTab")
             }
-            .accessibilityIdentifier("settingsLibraryTab")
 
             PrivacySettingsView()
                 .tabItem {
                     Label("Privacy", systemImage: "hand.raised")
+                        .accessibilityIdentifier("settingsPrivacyTab")
                 }
-                .accessibilityIdentifier("settingsPrivacyTab")
         }
         .padding()
         .frame(width: 480, height: 400)
